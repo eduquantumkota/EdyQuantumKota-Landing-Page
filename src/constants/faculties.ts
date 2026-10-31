@@ -3,8 +3,8 @@ export const faculties = [
     name: "Gorkey Godara",
     subject_key: "Physics",
     role_key: "Founder",
-    exp_val: "16+",
-    qualification_key: "IIT Guwahati Alumni • Specialist in JEE Advanced Physics",
+    exp_val: "17+",
+    qualification_key: "Specialist in JEE Advanced Physics",
     image: "https://lh3.googleusercontent.com/d/1luFFC0j_NJ1YOoyvtQV-el09soK4t_gf"
   },
   {
@@ -12,7 +12,7 @@ export const faculties = [
     subject_key: "Chemistry",
     role_key: "Senior Faculty",
     exp_val: "14+",
-    qualification_key: "BSc • MSc (Chemistry) • MSc (Botany) • B.Ed",
+    qualification_key: "B.Ed / BSc / MSc",
     image: "https://lh3.googleusercontent.com/d/16nwRLzBrMGb8R1FRD9pZzFqyJZyshPb9"
   },
   {

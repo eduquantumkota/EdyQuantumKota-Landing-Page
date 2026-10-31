@@ -59,7 +59,6 @@ const TRANSLATIONS: Record<string, any> = {
     hero_desc: "Empower your city with Kota's top-tier coaching system. Get expert materials, modules, and training led by G.G. Sir.",
     stat_exp: "Years Exp",
     stat_results: "Top Results",
-    stat_pedigree: "Founder Pedigree",
     stat_roi: "Growth ROI",
     form_title: "Enquiry Form",
     form_subtitle: "Get complete business plan on WhatsApp.",
@@ -114,15 +113,13 @@ const TRANSLATIONS: Record<string, any> = {
     comp_subtitle: "The difference between a local center and a Kota-grade Institute.",
     comp_trad_title: "Traditional Center",
     comp_edu_title: "EduQuantum Partner",
-    comp_item1_trad: "Local, unverified faculty",
-    comp_item1_edu: "Kota's Top-Tier IITian Faculty",
     comp_item2_trad: "Generic study material",
     comp_item2_edu: "Kota-Standard Research Modules",
     comp_item3_trad: "Manual management",
     comp_item3_edu: "AI-Powered Center Management",
     comp_item4_trad: "Low brand trust",
     comp_item4_edu: "National Brand Recognition",
-    trust_bar_title: "Trusted by 500+ Educators Across India",
+    trust_bar_title: "Trusted by Educators Across India",
     pillar_title: "The Three Pillars of Partnership",
     pillar_subtitle: "A comprehensive ecosystem designed for institutional dominance.",
     pillar1_name: "Physical & Digital Ecosystem",
@@ -138,7 +135,7 @@ const TRANSLATIONS: Record<string, any> = {
     accountability_title: "Direct Accountability",
     accountability_desc: "Daily physical notebook audits and side-by-side chair support.",
     pedagogy_title: "AIR-1 Pedagogy",
-    pedagogy_desc: "Curriculum designed by ex-HODs and elite IITian faculty from Kota.",
+    pedagogy_desc: "Curriculum designed by ex-HODs and elite senior faculty from Kota.",
     royalty_title: "0% Royalty Advantage",
     royalty_desc: "Initiate your brand with zero royalty fees in Year 1. All capital stays in your operations.",
     baseline_text: "100-Student Baseline Scale",
@@ -169,7 +166,6 @@ const TRANSLATIONS: Record<string, any> = {
     hero_desc: "कोटा के टॉप-टियर कोचिंग सिस्टम के साथ अपने शहर को सशक्त बनाएं। जी.जी. सर के नेतृत्व में विशेषज्ञ सामग्री, मॉड्यूल और प्रशिक्षण प्राप्त करें।",
     stat_exp: "वर्षों का अनुभव",
     stat_results: "टॉप परिणाम",
-    stat_pedigree: "संस्थापक वंशावली",
     stat_roi: "ग्रोथ ROI",
     form_title: "पूछताछ फॉर्म",
     form_subtitle: "WhatsApp पर पूरा बिजनेस प्लान प्राप्त करें।",
@@ -224,15 +220,13 @@ const TRANSLATIONS: Record<string, any> = {
     comp_subtitle: "एक स्थानीय केंद्र और कोटा-ग्रेड संस्थान के बीच का अंतर।",
     comp_trad_title: "पारंपरिक केंद्र",
     comp_edu_title: "एडुकवांटम पार्टनर",
-    comp_item1_trad: "स्थानीय, असत्यापित फैकल्टी",
-    comp_item1_edu: "कोटा की टॉप-टियर IITian फैकल्टी",
     comp_item2_trad: "सामान्य अध्ययन सामग्री",
     comp_item2_edu: "कोटा-मानक रिसर्च मॉड्यूल",
     comp_item3_trad: "मैनुअल मैनेजमेंट",
     comp_item3_edu: "AI-पावर्ड सेंटर मैनेजमेंट",
     comp_item4_trad: "कम ब्रांड ट्रस्ट",
     comp_item4_edu: "नेशनल ब्रांड पहचान",
-    trust_bar_title: "भारत भर के 500+ शिक्षकों द्वारा विश्वसनीय",
+    trust_bar_title: "भारत भर के शिक्षकों द्वारा विश्वसनीय",
     pillar_title: "पार्टनरशिप के तीन स्तंभ",
     pillar_subtitle: "संस्थागत प्रभुत्व के लिए डिज़ाइन किया गया एक व्यापक इकोसिस्टम।",
     pillar1_name: "फिजिकल और डिजिटल इकोसिस्टम",
@@ -248,7 +242,7 @@ const TRANSLATIONS: Record<string, any> = {
     accountability_title: "प्रत्यक्ष जवाबदेही",
     accountability_desc: "दैनिक फिजिकल नोटबुक ऑडिट और साइड-बाय-साइड चेयर सपोर्ट।",
     pedagogy_title: "AIR-1 पेडागोजी",
-    pedagogy_desc: "कोटा के पूर्व-HOD और एलीट IITian फैकल्टी द्वारा डिज़ाइन किया गया पाठ्यक्रम।",
+    pedagogy_desc: "कोटा के पूर्व-HOD और एलीट सीनियर फैकल्टी द्वारा डिज़ाइन किया गया पाठ्यक्रम।",
     royalty_title: "0% रॉयल्टी लाभ",
     royalty_desc: "पहले वर्ष में शून्य रॉयल्टी शुल्क के साथ अपना ब्रांड शुरू करें। सारा पैसा आपके संचालन में रहता है।",
     baseline_text: "100-छात्र बेसलाइन स्केल",
@@ -278,7 +272,6 @@ const TRANSLATIONS: Record<string, any> = {
     hero_desc: "कोटाच्या टॉप-टियर कोचिंग सिस्टमसह तुमच्या शहराला सक्षम करा. जी.जी. सर यांच्या मार्गदर्शनाखाली तज्ञ साहित्य, मॉड्युल्स आणि प्रशिक्षण मिळवा.",
     stat_exp: "वर्षांचा अनुभव",
     stat_results: "टॉप निकाल",
-    stat_pedigree: "संस्थापक वंशावळ",
     stat_roi: "ग्रोथ ROI",
     form_title: "चौकशी फॉर्म",
     form_subtitle: "WhatsApp वर संपूर्ण बिझनेस प्लॅन मिळवा.",
@@ -351,7 +344,6 @@ const TRANSLATIONS: Record<string, any> = {
     hero_desc: "કોટાની ટોપ-ટાયર કોચિંગ સિસ્ટમ સાથે તમારા શહેરને સશક્ત બનાવો. જી.જી. સરના નેતૃત્વ હેઠળ નિષ્ણાત સામગ્રી, મોડ્યુલ્સ અને તાલીમ મેળવો.",
     stat_exp: "વર્ષોનો અનુભવ",
     stat_results: "ટોચના પરિણામો",
-    stat_pedigree: "સ્થાપક વંશાવળી",
     stat_roi: "ગ્રોથ ROI",
     form_title: "પૂછપરછ ફોર્મ",
     form_subtitle: "WhatsApp પર સંપૂર્ણ બિઝનેસ પ્લાન મેળવો.",
@@ -448,7 +440,7 @@ const App: React.FC = () => {
     document.documentElement.lang = currentLang;
   }, [currentLang]);
 
-  const t = useMemo(() => TRANSLATIONS[currentLang] || TRANSLATIONS.en, [currentLang]);
+  const t = useMemo(() => ({ ...TRANSLATIONS.en, ...(TRANSLATIONS[currentLang] || {}) }), [currentLang]);
 
   const centers = useMemo(() => [
     {
@@ -585,13 +577,12 @@ const App: React.FC = () => {
 
       {/* Announcement */}
       <div className="bg-[#002D62] text-white py-1.5 px-4 border-b border-white/10 overflow-hidden">
-        <div className="container mx-auto flex justify-between items-center text-[9px] md:text-xs font-bold uppercase tracking-widest">
+        <div className="container mx-auto flex justify-center sm:justify-between items-center text-[9px] md:text-xs font-bold uppercase tracking-widest">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5 text-[#D4AF37]"><Star size={12} fill="currentColor"/> {t.nav_announcement}</span>
             <span className="hidden sm:inline-block opacity-20">|</span>
             <span className="hidden sm:inline-block">{t.nav_estd}</span>
           </div>
-          <button onClick={() => openWhatsApp(`Hi ${FOUNDER_NICKNAME}`)} className="hover:text-[#D4AF37] transition shrink-0">{PHONE_NUMBER}</button>
         </div>
       </div>
 
@@ -662,13 +653,7 @@ const App: React.FC = () => {
               {t.hero_desc}
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-4 mb-12">
-              <button 
-                onClick={() => openWhatsApp(`I want to request the Partnership Kit.`)}
-                className="px-10 py-5 bg-[#D4AF37] text-[#002D62] rounded-2xl font-black shadow-2xl hover:shadow-[#D4AF37]/20 hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
-              >
-                {t.form_submit} <ArrowRight size={20} />
-              </button>
+            <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 mb-12">
               <button 
                 onClick={() => setShowLeadModal(true)}
                 className="px-10 py-5 bg-white/10 backdrop-blur-md text-white border border-white/20 rounded-2xl font-black hover:bg-white/20 transition-all flex items-center justify-center gap-3"
@@ -677,18 +662,14 @@ const App: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
+            <div className="grid grid-cols-3 gap-6 md:gap-10">
               <div className="space-y-1">
-                <div className="text-3xl md:text-4xl font-black text-[#D4AF37]">16+</div>
+                <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">17+</div>
                 <div className="text-[9px] uppercase font-bold text-slate-400">{t.stat_exp}</div>
               </div>
               <div className="space-y-1">
-                <div className="text-3xl md:text-4xl font-black text-[#D4AF37]">5K+</div>
+                <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">5K+</div>
                 <div className="text-[9px] uppercase font-bold text-slate-400">{t.stat_results}</div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-3xl md:text-4xl font-black text-[#D4AF37]">IIT-G</div>
-                <div className="text-[9px] uppercase font-bold text-slate-400">{t.stat_pedigree}</div>
               </div>
               <div className="space-y-1">
                 <div className="text-3xl md:text-4xl font-black text-[#D4AF37]">High</div>
@@ -728,7 +709,6 @@ const App: React.FC = () => {
             <div className="flex items-center gap-2 font-black text-xl text-[#002D62]"><ShieldCheck className="text-[#D4AF37]" /> ISO 9001:2015</div>
             <div className="flex items-center gap-2 font-black text-xl text-[#002D62]"><Award className="text-[#D4AF37]" /> Startup India</div>
             <div className="flex items-center gap-2 font-black text-xl text-[#002D62]"><Star className="text-[#D4AF37]" /> 4.9/5 Rating</div>
-            <div className="flex items-center gap-2 font-black text-xl text-[#002D62]"><Users className="text-[#D4AF37]" /> 500+ Partners</div>
           </div>
         </div>
       </div>
@@ -751,7 +731,7 @@ const App: React.FC = () => {
               <div className="absolute top-0 right-0 p-6 opacity-10"><AlertCircle size={80} /></div>
               <h3 className="text-2xl font-black text-slate-400 mb-8 uppercase tracking-tighter">{t.comp_trad_title}</h3>
               <ul className="space-y-6">
-                {[t.comp_item1_trad, t.comp_item2_trad, t.comp_item3_trad, t.comp_item4_trad].map((item, i) => (
+                {[t.comp_item2_trad, t.comp_item3_trad, t.comp_item4_trad].map((item, i) => (
                   <li key={i} className="flex items-center gap-4 text-slate-500 font-bold">
                     <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center shrink-0"><Minus size={12} /></div>
                     {item}
@@ -765,7 +745,7 @@ const App: React.FC = () => {
               <div className="absolute top-0 right-0 p-6 opacity-10 text-[#D4AF37]"><Trophy size={80} /></div>
               <h3 className="text-2xl font-black text-[#D4AF37] mb-8 uppercase tracking-tighter">{t.comp_edu_title}</h3>
               <ul className="space-y-6">
-                {[t.comp_item1_edu, t.comp_item2_edu, t.comp_item3_edu, t.comp_item4_edu].map((item, i) => (
+                {[t.comp_item2_edu, t.comp_item3_edu, t.comp_item4_edu].map((item, i) => (
                   <li key={i} className="flex items-center gap-4 text-white font-bold">
                     <div className="w-6 h-6 rounded-full bg-[#D4AF37] flex items-center justify-center shrink-0 text-[#002D62]"><Check size={12} strokeWidth={4} /></div>
                     {item}
@@ -954,14 +934,14 @@ const App: React.FC = () => {
              <div className="absolute inset-0 bg-[#D4AF37]/40 rounded-[2.5rem] md:rounded-[4rem] rotate-6 transform scale-105 blur-2xl"></div>
              <img src={FOUNDER_IMAGE} alt={FOUNDER_NAME} className="relative z-10 rounded-[2.5rem] md:rounded-[4rem] shadow-2xl border-2 border-white/10 grayscale-[0.2]" referrerPolicy="no-referrer" />
              <div className="absolute -bottom-6 -right-6 md:-bottom-10 md:-right-10 bg-white text-[#002D62] p-8 md:p-12 rounded-[2rem] md:rounded-[3.5rem] shadow-2xl z-20 border-4 border-[#D4AF37]">
-                <div className="text-3xl md:text-5xl font-black mb-1">16+</div>
+                <div className="text-3xl md:text-5xl font-black mb-1 tabular-nums">17+</div>
                 <div className="text-[8px] md:text-[10px] uppercase font-black text-slate-400">{t.exp_text}</div>
              </div>
           </div>
           <div className="lg:w-1/2 text-center lg:text-left mt-10 lg:mt-0">
             <div className="bg-[#D4AF37] text-[#002D62] px-6 py-2 rounded-full font-black text-[10px] uppercase tracking-widest w-fit mb-6 mx-auto lg:mx-0">{t.founder_badge}</div>
             <h2 className="text-3xl md:text-6xl font-brand font-black mb-6 leading-tight">{t.founder_title}</h2>
-            <h3 className="text-xl md:text-3xl font-bold text-[#D4AF37] mb-8 italic"><span>{FOUNDER_NAME}</span> <span className="text-base md:text-xl opacity-60 ml-2">(IIT Guwahati)</span></h3>
+            <h3 className="text-xl md:text-3xl font-bold text-[#D4AF37] mb-8 italic">{FOUNDER_NAME}</h3>
             <p className="text-base md:text-xl text-slate-300 italic mb-8 border-l-4 md:border-l-8 border-[#D4AF37] pl-6 md:pl-10 leading-relaxed font-light text-justify">
               "{t.founder_quote}"
             </p>
@@ -1005,7 +985,7 @@ const App: React.FC = () => {
       {/* Footer */}
       <footer className="bg-slate-950 text-slate-500 pt-24 md:pt-32 pb-12 overflow-hidden relative text-left">
         <div className="container mx-auto px-4 relative z-10">
-          <div className="grid md:grid-cols-4 gap-12 border-b border-white/5 pb-16 mb-12">
+          <div className="grid md:grid-cols-3 gap-12 border-b border-white/5 pb-16 mb-12">
             <div className="col-span-1 md:col-span-2">
               <img src={LOGO_URL} className="h-12 md:h-16 mb-8 filter brightness-0 invert" alt="Logo" referrerPolicy="no-referrer" />
               <p className="text-lg italic leading-relaxed text-slate-400 max-w-sm mb-10">"{t.footer_quote}"</p>
@@ -1029,11 +1009,6 @@ const App: React.FC = () => {
                 <li><a href="https://play.google.com/store/apps/details?id=co.april2019.qtm" target="_blank" className="flex items-center gap-3 hover:text-[#D4AF37] transition-all"><Smartphone size={16} className="text-[#D4AF37]"/> Mobile App</a></li>
                 <li><a href="https://www.instagram.com/quantum_kota/" target="_blank" className="flex items-center gap-3 hover:text-[#D4AF37] transition-all"><Instagram size={16} className="text-[#D4AF37]"/> Instagram</a></li>
               </ul>
-            </div>
-
-            <div>
-              <h4 className="text-white font-black text-[10px] uppercase tracking-[0.3em] mb-8 border-l-2 border-[#D4AF37] pl-4">{t.footer_helpline}</h4>
-              <button onClick={() => openWhatsApp('Help')} className="text-xl md:text-2xl font-black text-white hover:text-[#D4AF37] transition">{PHONE_NUMBER}</button>
             </div>
           </div>
           <div className="text-center">
