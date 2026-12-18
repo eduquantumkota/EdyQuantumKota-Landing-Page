@@ -71,32 +71,32 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.94, y: 16 }}
         transition={{ duration: 0.18 }}
-        className="relative bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
+        className="relative bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-200"
       >
         <button
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute top-5 right-5 p-2 rounded-full bg-slate-100 text-slate-500 hover:text-[#002D62] transition-colors z-10"
+          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 p-2 rounded-full bg-white/90 sm:bg-slate-100 text-slate-600 hover:text-[#002D62] transition-colors z-10 shadow-sm sm:shadow-none"
         >
           <X size={20} />
         </button>
 
         <div className="grid md:grid-cols-2">
-          <div className="bg-[#D4AF37] p-8 md:p-10 flex flex-col justify-center text-[#002D62]">
-            <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-md">
-              <ShieldCheck size={28} />
+          <div className="bg-[#D4AF37] p-6 sm:p-8 md:p-10 flex flex-col justify-center text-[#002D62]">
+            <div className="w-11 h-11 sm:w-14 sm:h-14 bg-white rounded-2xl flex items-center justify-center mb-4 sm:mb-6 shadow-md">
+              <ShieldCheck size={24} />
             </div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#002D62]/80 mb-2">
+            <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#002D62]/80 mb-1.5 sm:mb-2">
               Academic Session 2026–27
             </p>
-            <h2 className="text-2xl md:text-3xl font-black leading-tight mb-4">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black leading-tight mb-2 sm:mb-4">
               Check City Exclusivity & Fee Sheet
             </h2>
-            <p className="text-sm font-bold opacity-90 leading-relaxed">
-              Before visiting another portal, verify if your district is open for an exclusive EduQuantum Kota partner center.
+            <p className="text-xs sm:text-sm font-bold opacity-90 leading-relaxed">
+              Verify if your district is open for an exclusive EduQuantum Kota partner center.
             </p>
 
-            <div className="mt-7 space-y-3">
+            <div className="hidden sm:block mt-7 space-y-3">
               {[
                 'City Tier Association Fee Breakdown',
                 'Advance vs. Premium SIP Comparison',
@@ -110,7 +110,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
             </div>
           </div>
 
-          <div className="p-8 md:p-10 flex flex-col justify-center">
+          <div className="p-6 sm:p-8 md:p-10 flex flex-col justify-center">
             {!submitted ? (
               <>
                 <h3 className="text-xl font-black text-[#002D62] mb-2">

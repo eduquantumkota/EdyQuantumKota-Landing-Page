@@ -55,22 +55,22 @@ export const ProfitEstimator: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-6 md:p-10 grid md:grid-cols-2 gap-6">
+        <div className="p-5 sm:p-6 md:p-10 grid md:grid-cols-2 gap-4 sm:gap-6">
           {individualItems.map((row, idx) => {
             const fillPct = Math.min(100, Math.round((row.maxLakhs / 10.5) * 100));
             return (
               <div
                 key={row.head}
-                className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-3"
+                className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-2.5 sm:gap-3"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-3">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       0{idx + 1} · {row.monthlyImpact}
                     </div>
-                    <h4 className="text-base font-black text-[#002D62] mt-0.5">{row.head}</h4>
+                    <h4 className="text-sm sm:text-base font-black text-[#002D62] mt-0.5">{row.head}</h4>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="sm:text-right shrink-0">
                     <span className="text-base md:text-lg font-black text-[#002D62] tabular-nums">
                       {row.annualValue}
                     </span>
@@ -98,7 +98,7 @@ export const ProfitEstimator: React.FC = () => {
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="grid lg:grid-cols-2 items-stretch">
           {/* Controls */}
-          <div className="p-8 md:p-12 bg-slate-50 flex flex-col justify-center">
+          <div className="p-5 sm:p-8 md:p-12 bg-slate-50 flex flex-col justify-center">
             <div className="mb-6">
               <p className="text-xs font-bold uppercase tracking-wider text-[#002D62] flex items-center gap-2 mb-2">
                 <TrendingUp size={15} className="text-[#D4AF37]" /> Interactive Center Projection
@@ -112,7 +112,7 @@ export const ProfitEstimator: React.FC = () => {
             </div>
 
             {/* Scenario Presets */}
-            <div className="grid grid-cols-3 gap-2.5 mb-7">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5 mb-7">
               {SCENARIO_PRESETS.map((preset) => {
                 const isActive = students === preset.students && fee === preset.fee;
                 return (
@@ -123,15 +123,15 @@ export const ProfitEstimator: React.FC = () => {
                       setStudents(preset.students);
                       setFee(preset.fee);
                     }}
-                    className={`p-3 rounded-xl border text-left transition-all ${
+                    className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
                       isActive
                         ? 'bg-[#002D62] text-white border-[#002D62] shadow-sm'
                         : 'bg-white text-[#002D62] border-slate-200 hover:border-[#D4AF37]'
                     }`}
                   >
-                    <div className="text-xs font-black">{preset.label}</div>
+                    <div className="text-[11px] sm:text-xs font-black leading-tight">{preset.label}</div>
                     <div
-                      className={`text-[10px] font-semibold mt-0.5 tabular-nums ${
+                      className={`text-[10px] font-semibold mt-1 tabular-nums leading-tight ${
                         isActive ? 'text-[#D4AF37]' : 'text-slate-500'
                       }`}
                     >
@@ -195,39 +195,39 @@ export const ProfitEstimator: React.FC = () => {
           </div>
 
           {/* Results */}
-          <div className="p-8 md:p-12 bg-[#002D62] text-white flex flex-col justify-center relative overflow-hidden">
+          <div className="p-6 sm:p-8 md:p-12 bg-[#002D62] text-white flex flex-col justify-center relative overflow-hidden">
             <div className="relative z-10 space-y-6">
               <div>
                 <div className="text-slate-300 text-xs font-bold uppercase tracking-wider mb-1">
                   Projected Gross Annual Revenue
                 </div>
-                <div className="text-4xl md:text-5xl font-black text-white tabular-nums">
+                <div className="text-3xl sm:text-4xl md:text-5xl font-black text-white tabular-nums">
                   ₹{stats.grossRevenue}
                 </div>
               </div>
 
               {/* Transparent P&L Line Breakdown */}
               <div className="rounded-2xl bg-white/10 border border-white/10 p-4 space-y-2 text-xs">
-                <div className="flex justify-between text-slate-200">
-                  <span>Centralized Faculty & Material Allocation (35%)</span>
-                  <span className="font-bold tabular-nums">−₹{stats.directCost}</span>
+                <div className="flex justify-between gap-3 text-slate-200">
+                  <span>Faculty & Material Allocation (35%)</span>
+                  <span className="font-bold tabular-nums shrink-0">−₹{stats.directCost}</span>
                 </div>
-                <div className="flex justify-between text-slate-200">
+                <div className="flex justify-between gap-3 text-slate-200">
                   <span>Annual EduQuantum Royalty (15%)</span>
-                  <span className="font-bold tabular-nums">−₹{stats.annualRoyalty}</span>
+                  <span className="font-bold tabular-nums shrink-0">−₹{stats.annualRoyalty}</span>
                 </div>
-                <div className="flex justify-between text-slate-200">
+                <div className="flex justify-between gap-3 text-slate-200">
                   <span>Estimated Fixed Local Center Ops</span>
-                  <span className="font-bold tabular-nums">−₹{stats.fixedCost}</span>
+                  <span className="font-bold tabular-nums shrink-0">−₹{stats.fixedCost}</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 pt-1">
-                <div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-1">
+                <div className="col-span-2 sm:col-span-1">
                   <div className="text-slate-300 text-[11px] font-bold uppercase tracking-wider mb-1">
                     Net Partner Profit
                   </div>
-                  <div className="text-xl md:text-2xl font-black text-[#D4AF37] tabular-nums">
+                  <div className="text-2xl font-black text-[#D4AF37] tabular-nums">
                     ₹{stats.netProfit}
                   </div>
                 </div>
@@ -235,7 +235,7 @@ export const ProfitEstimator: React.FC = () => {
                   <div className="text-slate-300 text-[11px] font-bold uppercase tracking-wider mb-1">
                     15% Royalty
                   </div>
-                  <div className="text-xl md:text-2xl font-black text-white tabular-nums">
+                  <div className="text-lg sm:text-xl md:text-2xl font-black text-white tabular-nums">
                     ₹{stats.annualRoyalty}
                   </div>
                 </div>
@@ -243,7 +243,7 @@ export const ProfitEstimator: React.FC = () => {
                   <div className="text-slate-300 text-[11px] font-bold uppercase tracking-wider mb-1">
                     Net Margin
                   </div>
-                  <div className="text-xl md:text-2xl font-black text-white tabular-nums">
+                  <div className="text-lg sm:text-xl md:text-2xl font-black text-white tabular-nums">
                     {stats.margin}%
                   </div>
                 </div>

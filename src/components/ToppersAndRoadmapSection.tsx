@@ -37,13 +37,13 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
               </h2>
             </div>
 
-            <div className="inline-flex p-1 bg-slate-100 rounded-xl self-start md:self-auto">
+            <div className="inline-flex p-1 bg-slate-100 rounded-xl self-start md:self-auto max-w-full">
               <button
                 onClick={() => {
                   setResultTab('neet');
                   setShowAllResults(false);
                 }}
-                className={`px-5 py-2.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
+                className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-xs font-black transition-colors whitespace-nowrap ${
                   resultTab === 'neet'
                     ? 'bg-[#002D62] text-white shadow-sm'
                     : 'text-slate-600 hover:text-[#002D62]'
@@ -56,7 +56,7 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
                   setResultTab('jee');
                   setShowAllResults(false);
                 }}
-                className={`px-5 py-2.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
+                className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-xs font-black transition-colors whitespace-nowrap ${
                   resultTab === 'jee'
                     ? 'bg-[#002D62] text-white shadow-sm'
                     : 'text-slate-600 hover:text-[#002D62]'
@@ -67,11 +67,11 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
             {visibleResults.map((student) => (
               <div
                 key={`${student.name}-${student.achievement}`}
-                className={`p-5 rounded-2xl border transition-colors ${
+                className={`p-4 sm:p-5 rounded-2xl border transition-colors ${
                   student.category === 'rank'
                     ? 'bg-[#002D62] text-white border-[#002D62]'
                     : 'bg-slate-50 text-[#002D62] border-slate-200'

@@ -371,10 +371,10 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] text-slate-900 selection:bg-[#D4AF37] selection:text-white pb-20 md:pb-0" lang={currentLang}>
+    <div className="min-h-screen overflow-x-clip bg-[#FDFDFD] text-slate-900 selection:bg-[#D4AF37] selection:text-white pb-20 md:pb-0" lang={currentLang}>
       {/* Session Banner (Non-sticky to preserve mobile viewport) */}
       <div className="bg-[#D4AF37] text-[#002D62] py-2 px-4">
-        <div className="container mx-auto flex justify-center items-center gap-2.5 text-[11px] font-black uppercase tracking-wider text-center">
+        <div className="container mx-auto flex justify-center items-center gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-center">
           <Clock size={14} className="shrink-0" />
           <span>{t.urgency_bar}</span>
         </div>
@@ -382,21 +382,21 @@ const App: React.FC = () => {
 
       {/* Institutional Announcement + Language Strip (Non-sticky to preserve mobile viewport) */}
       <div className="bg-[#002D62] text-white py-2 px-4 border-b border-white/10">
-        <div className="container mx-auto max-w-7xl flex flex-wrap justify-between items-center gap-2 text-[10px] md:text-xs font-bold tracking-wider">
-          <div className="flex items-center gap-3">
+        <div className="container mx-auto max-w-7xl flex flex-col sm:flex-row justify-center sm:justify-between items-center gap-2 text-[10px] md:text-xs font-bold tracking-wider">
+          <div className="flex items-center justify-center gap-2.5 text-center">
             <span className="flex items-center gap-1.5 text-[#D4AF37]">
-              <Star size={12} fill="currentColor" /> {t.nav_announcement}
+              <Star size={12} fill="currentColor" className="shrink-0" /> {t.nav_announcement}
             </span>
             <span className="hidden sm:inline text-white/25" aria-hidden="true">·</span>
             <span className="hidden sm:inline text-slate-200">{t.nav_estd}</span>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto hide-scroll">
+          <div className="flex items-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto hide-scroll">
             <Globe size={12} className="text-[#D4AF37] shrink-0" />
             {languages.map((l) => (
               <button
                 key={l.code}
                 onClick={() => changeLang(l.code)}
-                className={`whitespace-nowrap px-2.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                className={`whitespace-nowrap px-2.5 py-1 rounded text-[10px] font-bold transition-colors ${
                   currentLang === l.code
                     ? 'bg-[#D4AF37] text-[#002D62]'
                     : 'bg-white/10 text-slate-200 hover:bg-white/20'
@@ -412,13 +412,13 @@ const App: React.FC = () => {
       {/* Compact Single-Row Sticky Navigation Header (3-Zone Top Bar Contract) */}
       <nav className="glass-header sticky top-0 z-50 border-b border-slate-200 py-2.5">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex items-center justify-between gap-6">
+          <div className="flex items-center justify-between gap-3 sm:gap-6">
             {/* Zone 1: Brand Mark */}
-            <a href="#top" className="shrink-0 flex items-center">
+            <a href="#top" className="shrink-0 flex items-center min-w-0">
               <img
                 src={LOGO_URL}
                 alt={BRAND_NAME}
-                className="h-9 md:h-11 object-contain"
+                className="h-8 sm:h-9 md:h-11 max-w-[155px] sm:max-w-none object-contain"
                 referrerPolicy="no-referrer"
               />
             </a>
@@ -433,7 +433,7 @@ const App: React.FC = () => {
             </div>
 
             {/* Zone 3: Proposal Download & Apply */}
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
               <a
                 href={PROPOSAL_PDF_URL}
                 download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
@@ -446,7 +446,7 @@ const App: React.FC = () => {
                 onClick={() =>
                   openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want to apply for an EduQuantum Kota 2026–27 Franchise Center.`)
                 }
-                className="bg-[#002D62] text-white px-5 md:px-6 py-2.5 rounded-full font-black text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
+                className="bg-[#002D62] text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-black text-[11px] sm:text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
               >
                 {t.nav_apply}
               </button>
@@ -456,25 +456,25 @@ const App: React.FC = () => {
       </nav>
 
       {/* Hero Section */}
-      <section id="top" className="bg-luxury text-white pt-14 pb-20 lg:pt-24 lg:pb-28 overflow-hidden relative">
-        <div className="container mx-auto px-4 max-w-7xl relative z-10 grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <section id="top" className="bg-luxury text-white pt-10 pb-14 lg:pt-24 lg:pb-28 overflow-hidden relative">
+        <div className="container mx-auto px-4 max-w-7xl relative z-10 grid lg:grid-cols-12 gap-8 lg:gap-14 items-center">
           <div className="lg:col-span-7 text-center lg:text-left">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-4">
-              <Trophy size={14} /> {t.hero_badge}
+            <p className="inline-flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3.5">
+              <Trophy size={14} className="shrink-0" /> {t.hero_badge}
             </p>
 
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-brand font-black leading-[1.08] mb-6 [text-wrap:balance]">
+            <h1 className="text-[32px] sm:text-5xl lg:text-7xl font-brand font-black leading-[1.1] mb-5 [text-wrap:balance]">
               {t.hero_title_p1}
               <span className="text-[#D4AF37]">{BRAND_NAME}</span>
               {t.hero_title_p2}
             </h1>
 
-            <p className="text-base md:text-xl text-slate-200 max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed mb-8">
+            <p className="text-sm sm:text-base md:text-xl text-slate-200 max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed mb-7">
               {t.hero_desc}
             </p>
 
             {/* Unboxed Program Stream Summary */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 text-xs font-bold text-[#D4AF37] mb-9">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 sm:gap-x-3 gap-y-1.5 text-[11px] sm:text-xs font-bold text-[#D4AF37] mb-8">
               <span>NEET (UG)</span>
               <span aria-hidden="true" className="text-white/30">·</span>
               <span>JEE (Main + Advanced)</span>
@@ -485,54 +485,54 @@ const App: React.FC = () => {
             </div>
 
             {/* Direct Proposal Download CTA */}
-            <div className="flex justify-center lg:justify-start mb-12">
+            <div className="flex justify-center lg:justify-start mb-9 sm:mb-12">
               <a
                 href={PROPOSAL_PDF_URL}
                 download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
                 onClick={handleDownloadProposal}
-                className="px-9 py-4 bg-white/10 backdrop-blur-md text-white border border-white/25 rounded-2xl font-black text-sm hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto px-7 sm:px-9 py-3.5 sm:py-4 bg-white/10 backdrop-blur-md text-white border border-white/25 rounded-2xl font-black text-xs sm:text-sm hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"
               >
-                <Download size={18} /> {t.cta_download_kit}
+                <Download size={17} /> {t.cta_download_kit}
               </a>
             </div>
 
-            {/* Balanced 3-Column Verified Metrics (17+ Founder Exp, 10,300+ Taught, 12–18 Mo Payback; Zero IIT-G) */}
-            <div className="grid grid-cols-3 gap-6 max-w-xl mx-auto lg:mx-0 pt-6 border-t border-white/10">
-              <div className="space-y-1">
-                <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">17+</div>
-                <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wide">{t.stat_exp}</div>
-                <div className="text-[10px] text-slate-400 font-medium">ESTD 2012 · 14 Yrs</div>
+            {/* Balanced 3-Column Verified Metrics (Responsive font sizing prevents mobile collision) */}
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-6 max-w-xl mx-auto lg:mx-0 pt-5 sm:pt-6 border-t border-white/10">
+              <div className="space-y-0.5 sm:space-y-1">
+                <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">17+</div>
+                <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_exp}</div>
+                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">ESTD 2012 · 14 Yrs</div>
               </div>
-              <div className="space-y-1">
-                <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">10,300+</div>
-                <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wide">{t.stat_results}</div>
-                <div className="text-[10px] text-slate-400 font-medium">1,800+ IIT / AIIMS</div>
+              <div className="space-y-0.5 sm:space-y-1">
+                <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">10,300+</div>
+                <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_results}</div>
+                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">1,800+ IIT / AIIMS</div>
               </div>
-              <div className="space-y-1">
-                <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">12–18 Mo</div>
-                <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wide">{t.stat_payback}</div>
-                <div className="text-[10px] text-slate-400 font-medium">Turnkey Launch</div>
+              <div className="space-y-0.5 sm:space-y-1">
+                <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">12–18 Mo</div>
+                <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_payback}</div>
+                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">Turnkey Launch</div>
               </div>
             </div>
           </div>
 
           {/* Right Column: Validated Lead Capture Form */}
           <div className="lg:col-span-5 w-full">
-            <div className="bg-white rounded-3xl p-8 md:p-10 shadow-2xl border-t-[6px] border-[#D4AF37] text-slate-900">
-              <h2 className="text-2xl md:text-3xl font-brand font-black mb-2 text-[#002D62]">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-2xl border-t-[6px] border-[#D4AF37] text-slate-900">
+              <h2 className="text-2xl md:text-3xl font-brand font-black mb-1.5 text-[#002D62]">
                 {t.form_title}
               </h2>
-              <p className="text-slate-500 text-xs md:text-sm mb-7">
+              <p className="text-slate-500 text-xs md:text-sm mb-6">
                 {t.form_subtitle}
               </p>
 
-              <form onSubmit={handleWhatsAppForm} className="space-y-4">
+              <form onSubmit={handleWhatsAppForm} className="space-y-3.5 sm:space-y-4">
                 <input
                   type="text"
                   placeholder={t.form_placeholder_name}
                   required
                   value={formData.name}
-                  className={`w-full px-5 py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold ${getInputBorderClass('name')}`}
+                  className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold ${getInputBorderClass('name')}`}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 />
                 <input
@@ -540,7 +540,7 @@ const App: React.FC = () => {
                   placeholder={t.form_placeholder_city}
                   required
                   value={formData.city}
-                  className={`w-full px-5 py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold ${getInputBorderClass('city')}`}
+                  className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold ${getInputBorderClass('city')}`}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                 />
                 <input
@@ -548,14 +548,14 @@ const App: React.FC = () => {
                   placeholder={t.form_placeholder_phone}
                   required
                   value={formData.phone}
-                  className={`w-full px-5 py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold tabular-nums ${getInputBorderClass('phone')}`}
+                  className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold tabular-nums ${getInputBorderClass('phone')}`}
                   onChange={(e) =>
                     setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })
                   }
                 />
                 <select
                   value={formData.role}
-                  className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-sm"
+                  className="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-sm"
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                 >
                   <option value="School Owner">{t.form_role_school}</option>
@@ -565,7 +565,7 @@ const App: React.FC = () => {
                 </select>
                 <button
                   type="submit"
-                  className="w-full bg-[#002D62] text-white font-black py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap"
+                  className="w-full bg-[#002D62] text-white font-black py-3.5 sm:py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap"
                 >
                   {t.form_submit} <ArrowRight size={18} />
                 </button>
@@ -575,21 +575,21 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Clean Trust Bar (Zero 500+ Partners) */}
-      <div className="bg-white py-8 border-b border-slate-200">
+      {/* Clean Trust Bar (Balanced 2x2 grid on mobile, inline flex on tablet/desktop) */}
+      <div className="bg-white py-6 sm:py-8 border-b border-slate-200">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex flex-wrap items-center justify-center gap-8 md:gap-14 text-slate-600">
-            <div className="flex items-center gap-2 font-black text-base md:text-lg text-[#002D62]">
-              <ShieldCheck className="text-[#D4AF37]" size={20} /> ISO 9001:2015
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-4 sm:gap-8 md:gap-14 text-slate-600">
+            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+              <ShieldCheck className="text-[#D4AF37] shrink-0" size={18} /> ISO 9001:2015
             </div>
-            <div className="flex items-center gap-2 font-black text-base md:text-lg text-[#002D62]">
-              <Award className="text-[#D4AF37]" size={20} /> Startup India
+            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+              <Award className="text-[#D4AF37] shrink-0" size={18} /> Startup India
             </div>
-            <div className="flex items-center gap-2 font-black text-base md:text-lg text-[#002D62]">
-              <Star className="text-[#D4AF37]" size={20} /> 4.9/5 Rating
+            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+              <Star className="text-[#D4AF37] shrink-0" size={18} /> 4.9/5 Rating
             </div>
-            <div className="flex items-center gap-2 font-black text-base md:text-lg text-[#002D62]">
-              <Trophy className="text-[#D4AF37]" size={20} /> 14 Years of Excellence
+            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+              <Trophy className="text-[#D4AF37] shrink-0" size={18} /> 14 Years of Excellence
             </div>
           </div>
         </div>
@@ -664,17 +664,17 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          {/* 4-Card Legacy Proof Strip (10,300 / 1,800 / 6,500 / 14 Years) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* 4-Card Legacy Proof Strip (Responsive padding & text scale on mobile) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {LEGACY_STATS.map((stat) => (
               <div
                 key={stat.label}
-                className="p-6 md:p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center"
+                className="p-4 sm:p-6 md:p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center"
               >
-                <div className="text-3xl md:text-4xl font-black text-[#002D62] tabular-nums mb-1">
+                <div className="text-2xl sm:text-3xl md:text-4xl font-black text-[#002D62] tabular-nums mb-1">
                   {stat.value}
                 </div>
-                <div className="text-xs md:text-sm font-black text-[#002D62] mb-1">
+                <div className="text-xs md:text-sm font-black text-[#002D62] mb-1 leading-snug">
                   {stat.label}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-500">{stat.detail}</div>
@@ -685,9 +685,9 @@ const App: React.FC = () => {
       </section>
 
       {/* Comparative Operational Analysis: Solo Venture vs. EduQuantum Franchise (PDF Page 3) */}
-      <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200">
+      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid lg:grid-cols-12 gap-8 items-center mb-12">
+          <div className="grid lg:grid-cols-12 gap-8 items-center mb-10 md:mb-12">
             <div className="lg:col-span-6 text-center lg:text-left">
               <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
                 Comparative Operational Analysis
@@ -708,7 +708,38 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          {/* Mobile Card View (Zero Horizontal Cut-Off) */}
+          <div className="md:hidden space-y-4">
+            {SOLO_VS_FRANCHISE.map((row) => (
+              <div
+                key={row.pillar}
+                className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm"
+              >
+                <div className="text-sm font-black text-[#002D62]">{row.pillar}</div>
+                <div className="p-3 rounded-xl bg-slate-50 text-xs text-slate-600">
+                  <div className="font-bold uppercase tracking-wider text-[10px] text-slate-400 mb-1">
+                    {t.comp_trad_title}
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Minus size={14} className="text-slate-400 mt-0.5 shrink-0" />
+                    <span>{row.solo}</span>
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-[#D4AF37]/30 text-xs font-semibold text-[#002D62]">
+                  <div className="font-black uppercase tracking-wider text-[10px] text-[#002D62]/70 mb-1">
+                    {t.comp_edu_title}
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Check size={14} className="text-emerald-600 mt-0.5 shrink-0" strokeWidth={3} />
+                    <span>{row.eduquantum}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop 3-Column Comparison Table */}
+          <div className="hidden md:block bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -837,24 +868,45 @@ const App: React.FC = () => {
             <button
               onClick={prevSlide}
               aria-label="Previous partner story"
-              className="absolute left-2 md:-left-6 top-1/2 -translate-y-1/2 bg-white text-[#002D62] p-3 rounded-full shadow-lg border border-slate-200 hover:bg-[#D4AF37] transition-colors z-20"
+              className="hidden md:flex absolute -left-6 top-1/2 -translate-y-1/2 bg-white text-[#002D62] p-3 rounded-full shadow-lg border border-slate-200 hover:bg-[#D4AF37] transition-colors z-20"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               onClick={nextSlide}
               aria-label="Next partner story"
-              className="absolute right-2 md:-right-6 top-1/2 -translate-y-1/2 bg-white text-[#002D62] p-3 rounded-full shadow-lg border border-slate-200 hover:bg-[#D4AF37] transition-colors z-20"
+              className="hidden md:flex absolute -right-6 top-1/2 -translate-y-1/2 bg-white text-[#002D62] p-3 rounded-full shadow-lg border border-slate-200 hover:bg-[#D4AF37] transition-colors z-20"
             >
               <ChevronRight size={20} />
             </button>
+
+            {/* Mobile Carousel Controls Below Card (Zero Overlap) */}
+            <div className="flex md:hidden items-center justify-center gap-4 mt-5">
+              <button
+                onClick={prevSlide}
+                aria-label="Previous partner story"
+                className="bg-white text-[#002D62] p-2.5 rounded-full shadow-sm border border-slate-200 active:bg-slate-100"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span className="text-xs font-black text-[#002D62] tabular-nums">
+                {currentSlide + 1} / {centers.length}
+              </span>
+              <button
+                onClick={nextSlide}
+                aria-label="Next partner story"
+                className="bg-white text-[#002D62] p-2.5 rounded-full shadow-sm border border-slate-200 active:bg-slate-100"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Founder Profile (17+ Years, Zero IIT Guwahati Mentions) */}
-      <section className="py-20 md:py-24 bg-[#002D62] text-white overflow-hidden">
-        <div className="container mx-auto px-4 max-w-6xl flex flex-col lg:flex-row items-center gap-12 md:gap-20">
+      <section className="py-16 md:py-24 bg-[#002D62] text-white overflow-hidden">
+        <div className="container mx-auto px-4 max-w-6xl flex flex-col lg:flex-row items-center gap-10 md:gap-20">
           <div className="lg:w-5/12 relative w-full max-w-md mx-auto lg:max-w-none">
             <img
               src={FOUNDER_IMAGE}
@@ -862,8 +914,8 @@ const App: React.FC = () => {
               className="relative z-10 rounded-3xl shadow-2xl border border-white/15 w-full object-cover"
               referrerPolicy="no-referrer"
             />
-            <div className="absolute -bottom-5 -right-3 md:-bottom-7 md:-right-7 bg-white text-[#002D62] px-7 py-5 rounded-2xl shadow-2xl z-20 border-2 border-[#D4AF37]">
-              <div className="text-3xl md:text-4xl font-black tabular-nums">17+</div>
+            <div className="absolute bottom-3 right-3 md:-bottom-7 md:-right-7 bg-white text-[#002D62] px-5 py-3.5 md:px-7 md:py-5 rounded-2xl shadow-2xl z-20 border-2 border-[#D4AF37]">
+              <div className="text-2xl md:text-4xl font-black tabular-nums">17+</div>
               <div className="text-[10px] uppercase font-black text-slate-500 tracking-wider">
                 {t.exp_text}
               </div>
@@ -1046,11 +1098,11 @@ const App: React.FC = () => {
 
       <SocialProofToast />
 
-      {/* Compact Sticky Mobile CTA Bar (<= 15% viewport height) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2.5">
+      {/* Compact Sticky Mobile CTA Bar (<= 15% viewport height, safe for 320px+ screens) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-3 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
         <button
           onClick={() => openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want the 2026–27 Partnership Kit.`)}
-          className="flex-1 bg-[#002D62] text-white py-3 rounded-xl font-black text-xs shadow-sm whitespace-nowrap"
+          className="flex-1 min-w-0 bg-[#002D62] text-white px-3 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate"
         >
           {t.form_submit}
         </button>
@@ -1059,9 +1111,9 @@ const App: React.FC = () => {
           download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
           onClick={handleDownloadProposal}
           aria-label="Download 2026-27 PDF"
-          className="bg-[#D4AF37] text-[#002D62] px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          className="bg-[#D4AF37] text-[#002D62] px-3.5 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Download size={16} /> PDF
+          <Download size={15} /> PDF
         </a>
       </div>
 

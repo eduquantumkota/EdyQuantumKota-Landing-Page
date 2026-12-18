@@ -204,18 +204,18 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#002D62] text-white">
-                  <th className="py-5 px-6 text-xs md:text-sm font-black uppercase tracking-wider">
+                  <th className="py-4 px-4 sm:py-5 sm:px-6 text-xs md:text-sm font-black uppercase tracking-wider">
                     Facilities at Study Centre
                   </th>
                   <th
-                    className={`py-5 px-6 text-center text-xs md:text-sm font-black uppercase tracking-wider bg-[#D4AF37] text-[#002D62] ${
+                    className={`py-4 px-4 sm:py-5 sm:px-6 text-center text-xs md:text-sm font-black uppercase tracking-wider bg-[#D4AF37] text-[#002D62] ${
                       mobileModel === 'premium' ? 'table-cell' : 'hidden md:table-cell'
                     }`}
                   >
-                    Premium Model (Full Stack)
+                    Premium Model
                   </th>
                   <th
-                    className={`py-5 px-6 text-center text-xs md:text-sm font-black uppercase tracking-wider ${
+                    className={`py-4 px-4 sm:py-5 sm:px-6 text-center text-xs md:text-sm font-black uppercase tracking-wider ${
                       mobileModel === 'advance' ? 'table-cell' : 'hidden md:table-cell'
                     }`}
                   >
@@ -223,19 +223,19 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                 {visibleRows.map((row, idx) => (
                   <tr key={row.facility} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
-                    <td className="py-3.5 px-6 font-bold text-[#002D62]">{row.facility}</td>
+                    <td className="py-3.5 px-4 sm:px-6 font-bold text-[#002D62]">{row.facility}</td>
                     <td
-                      className={`py-3.5 px-6 text-center bg-amber-50/30 ${
+                      className={`py-3.5 px-4 sm:px-6 text-center bg-amber-50/30 ${
                         mobileModel === 'premium' ? 'table-cell' : 'hidden md:table-cell'
                       }`}
                     >
                       {renderMatrixCell(row.premium)}
                     </td>
                     <td
-                      className={`py-3.5 px-6 text-center ${
+                      className={`py-3.5 px-4 sm:px-6 text-center ${
                         mobileModel === 'advance' ? 'table-cell' : 'hidden md:table-cell'
                       }`}
                     >
@@ -244,16 +244,12 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
+              <tfoot className="hidden md:table-footer-group">
                 <tr className="bg-slate-50 border-t border-slate-200">
                   <td className="py-5 px-6 text-xs text-slate-500 font-semibold">
                     *Faculty Replacement in Advance Model subject to standard terms.
                   </td>
-                  <td
-                    className={`py-4 px-6 text-center ${
-                      mobileModel === 'premium' ? 'table-cell' : 'hidden md:table-cell'
-                    }`}
-                  >
+                  <td className="py-4 px-6 text-center">
                     <button
                       onClick={() => onSelectModel('Premium Model')}
                       className="px-6 py-3 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
@@ -261,11 +257,7 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                       Inquire Premium <ArrowRight size={14} />
                     </button>
                   </td>
-                  <td
-                    className={`py-4 px-6 text-center ${
-                      mobileModel === 'advance' ? 'table-cell' : 'hidden md:table-cell'
-                    }`}
-                  >
+                  <td className="py-4 px-6 text-center">
                     <button
                       onClick={() => onSelectModel('Advance Model')}
                       className="px-6 py-3 bg-white border border-slate-300 text-[#002D62] rounded-xl text-xs font-black hover:border-[#002D62] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
@@ -277,10 +269,25 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
               </tfoot>
             </table>
           </div>
+
+          {/* Mobile Matrix Action Footer (No Horizontal Overflow) */}
+          <div className="md:hidden p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+            <button
+              onClick={() =>
+                onSelectModel(mobileModel === 'premium' ? 'Premium Model' : 'Advance Model')
+              }
+              className="w-full py-3.5 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center justify-center gap-2"
+            >
+              Inquire {mobileModel === 'premium' ? 'Premium' : 'Advance'} Model <ArrowRight size={14} />
+            </button>
+            <p className="text-[11px] text-slate-500 font-semibold text-center">
+              *Faculty Replacement in Advance Model subject to standard terms.
+            </p>
+          </div>
         </div>
 
         {/* Capital Investment & Transparent Royalty Terms (PDF Page 4) */}
-        <div className="bg-[#002D62] text-white rounded-3xl p-8 md:p-12 mb-16 grid lg:grid-cols-12 gap-8 items-center">
+        <div className="bg-[#002D62] text-white rounded-3xl p-6 sm:p-8 md:p-12 mb-16 grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-5">
             <div className="flex items-center gap-2 text-[#D4AF37] text-xs font-bold uppercase tracking-wider">
               <ShieldCheck size={16} /> Franchise Partner Capital & Royalty Structure
@@ -353,11 +360,11 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {OPERATIONAL_UNITS.map((unit, idx) => (
               <div
                 key={unit.id}
-                className={`p-7 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between ${
+                className={`p-5 sm:p-7 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between ${
                   idx === OPERATIONAL_UNITS.length - 1 ? 'md:col-span-2 lg:col-span-3 bg-[#002D62] text-white border-[#002D62]' : ''
                 }`}
               >
@@ -378,7 +385,7 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                   <ul
                     className={`gap-3 ${
                       idx === OPERATIONAL_UNITS.length - 1
-                        ? 'grid grid-cols-2 md:grid-cols-4'
+                        ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4'
                         : 'space-y-2.5'
                     }`}
                   >

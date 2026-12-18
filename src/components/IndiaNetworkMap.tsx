@@ -29,13 +29,13 @@ export const IndiaNetworkMap: React.FC<IndiaNetworkMapProps> = ({ onPartnerInqui
   return (
     <div className="grid lg:grid-cols-12 gap-8 items-center">
       {/* Interactive SVG Map Panel */}
-      <div className="lg:col-span-6 bg-[#002D62] rounded-3xl p-6 md:p-8 text-white relative overflow-hidden border border-[#002D62]">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
-            <Building2 size={15} /> Kota HQ to 11 Franchise Cities
+      <div className="lg:col-span-6 bg-[#002D62] rounded-3xl p-4 sm:p-6 md:p-8 text-white relative overflow-hidden border border-[#002D62]">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+            <Building2 size={15} className="shrink-0" /> Kota HQ to 11 Franchise Cities
           </div>
           <span className="text-[11px] font-semibold text-slate-300">
-            Click a city pin
+            Tap a city pin
           </span>
         </div>
 
@@ -157,7 +157,7 @@ export const IndiaNetworkMap: React.FC<IndiaNetworkMapProps> = ({ onPartnerInqui
       </div>
 
       {/* Interactive 11-City Directory Grid */}
-      <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+      <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
         {NETWORK_CITIES.map((loc) => {
           const isSelected = loc.city === selectedCity;
           return (
@@ -165,13 +165,13 @@ export const IndiaNetworkMap: React.FC<IndiaNetworkMapProps> = ({ onPartnerInqui
               type="button"
               key={loc.city}
               onClick={() => setSelectedCity(loc.city)}
-              className={`text-left p-4 rounded-2xl border transition-all ${
+              className={`text-left p-3 sm:p-4 rounded-2xl border transition-all ${
                 isSelected
                   ? 'bg-[#002D62] text-white border-[#002D62] shadow-md'
                   : 'bg-slate-50 text-[#002D62] border-slate-200 hover:border-[#D4AF37]'
               }`}
             >
-              <div className="flex items-center gap-2 font-black text-sm mb-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 font-black text-xs sm:text-sm mb-1">
                 <MapPin
                   size={14}
                   className={isSelected ? 'text-[#D4AF37] shrink-0' : 'text-[#D4AF37] shrink-0'}
