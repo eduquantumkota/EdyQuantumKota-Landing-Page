@@ -47,6 +47,8 @@ import { SipComparisonSection } from './src/components/SipComparisonSection';
 import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSection';
 import { SocialProofToast } from './src/components/SocialProofToast';
 import { LeadMagnetModal } from './src/components/LeadMagnetModal';
+import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
+import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
 
 const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
@@ -378,9 +380,9 @@ const App: React.FC = () => {
         </div>
       </div>
 
-      {/* Institutional Announcement Bar (Zero Phone Numbers) */}
-      <div className="bg-[#002D62] text-white py-1.5 px-4 border-b border-white/10">
-        <div className="container mx-auto flex justify-center sm:justify-between items-center text-[10px] md:text-xs font-bold tracking-wider">
+      {/* Institutional Announcement + Language Strip (Non-sticky to preserve mobile viewport) */}
+      <div className="bg-[#002D62] text-white py-2 px-4 border-b border-white/10">
+        <div className="container mx-auto max-w-7xl flex flex-wrap justify-between items-center gap-2 text-[10px] md:text-xs font-bold tracking-wider">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1.5 text-[#D4AF37]">
               <Star size={12} fill="currentColor" /> {t.nav_announcement}
@@ -388,14 +390,27 @@ const App: React.FC = () => {
             <span className="hidden sm:inline text-white/25" aria-hidden="true">·</span>
             <span className="hidden sm:inline text-slate-200">{t.nav_estd}</span>
           </div>
-          <span className="hidden md:inline text-slate-300 font-semibold">
-            {LEGAL_ENTITY_NAME}
-          </span>
+          <div className="flex items-center gap-2 overflow-x-auto hide-scroll">
+            <Globe size={12} className="text-[#D4AF37] shrink-0" />
+            {languages.map((l) => (
+              <button
+                key={l.code}
+                onClick={() => changeLang(l.code)}
+                className={`whitespace-nowrap px-2.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                  currentLang === l.code
+                    ? 'bg-[#D4AF37] text-[#002D62]'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                }`}
+              >
+                {l.name}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Clean Sticky Navigation Header (3-Zone Top Bar Contract) */}
-      <nav className="glass-header sticky top-0 z-50 border-b border-slate-200 py-3">
+      {/* Compact Single-Row Sticky Navigation Header (3-Zone Top Bar Contract) */}
+      <nav className="glass-header sticky top-0 z-50 border-b border-slate-200 py-2.5">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="flex items-center justify-between gap-6">
             {/* Zone 1: Brand Mark */}
@@ -403,7 +418,7 @@ const App: React.FC = () => {
               <img
                 src={LOGO_URL}
                 alt={BRAND_NAME}
-                className="h-9 md:h-12 object-contain"
+                className="h-9 md:h-11 object-contain"
                 referrerPolicy="no-referrer"
               />
             </a>
@@ -435,28 +450,6 @@ const App: React.FC = () => {
               >
                 {t.nav_apply}
               </button>
-            </div>
-          </div>
-
-          {/* Language Switcher Row */}
-          <div className="flex items-center gap-2.5 mt-2.5 pt-2 border-t border-slate-100 overflow-x-auto hide-scroll">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
-              <Globe size={12} className="text-[#002D62]" /> Language
-            </span>
-            <div className="flex gap-1.5">
-              {languages.map((l) => (
-                <button
-                  key={l.code}
-                  onClick={() => changeLang(l.code)}
-                  className={`whitespace-nowrap px-3.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                    currentLang === l.code
-                      ? 'bg-[#002D62] text-white'
-                      : 'bg-slate-100 text-slate-600 hover:text-[#002D62]'
-                  }`}
-                >
-                  {l.name}
-                </button>
-              ))}
             </div>
           </div>
         </div>
@@ -508,14 +501,17 @@ const App: React.FC = () => {
               <div className="space-y-1">
                 <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">17+</div>
                 <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wide">{t.stat_exp}</div>
+                <div className="text-[10px] text-slate-400 font-medium">ESTD 2012 · 14 Yrs</div>
               </div>
               <div className="space-y-1">
                 <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">10,300+</div>
                 <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wide">{t.stat_results}</div>
+                <div className="text-[10px] text-slate-400 font-medium">1,800+ IIT / AIIMS</div>
               </div>
               <div className="space-y-1">
                 <div className="text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums">12–18 Mo</div>
                 <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wide">{t.stat_payback}</div>
+                <div className="text-[10px] text-slate-400 font-medium">Turnkey Launch</div>
               </div>
             </div>
           </div>
@@ -626,34 +622,43 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#002D62] text-white p-8 rounded-3xl">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
-                Information Bulletin
-              </p>
-              <h3 className="text-2xl font-brand font-black mb-6">
-                Included Academic Deliverables
-              </h3>
-              <ul className="space-y-3.5 mb-8">
-                {INFORMATION_BULLETIN.map((item) => (
-                  <li key={item} className="flex items-center gap-3 text-sm font-bold text-slate-100">
-                    <CheckCircle2 size={16} className="text-[#D4AF37] shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="pt-5 border-t border-white/15">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">
-                  Classroom Salient Features
+            <div className="lg:col-span-5 bg-[#002D62] text-white rounded-3xl overflow-hidden border border-[#002D62]">
+              <div className="aspect-[4/3] w-full overflow-hidden border-b border-white/10 bg-slate-900">
+                <img
+                  src={studyKitImg}
+                  alt="EduQuantum Kota Hard Copy Study Modules, CBT Analytics Tablet, Student Bag & OMR Sheet"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-7 md:p-8">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-1.5">
+                  Information Bulletin & Student Kit
                 </p>
-                <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#D4AF37] font-semibold">
-                  {SALIENT_FEATURES.map((feat, idx) => (
-                    <React.Fragment key={feat}>
-                      <span>{feat}</span>
-                      {idx < SALIENT_FEATURES.length - 1 && (
-                        <span className="text-white/25" aria-hidden="true">·</span>
-                      )}
-                    </React.Fragment>
+                <h3 className="text-xl md:text-2xl font-brand font-black mb-5">
+                  Turnkey Print + Digital Deliverables
+                </h3>
+                <ul className="space-y-2.5 mb-6">
+                  {INFORMATION_BULLETIN.map((item) => (
+                    <li key={item} className="flex items-center gap-3 text-sm font-bold text-slate-100">
+                      <CheckCircle2 size={16} className="text-[#D4AF37] shrink-0" />
+                      <span>{item}</span>
+                    </li>
                   ))}
+                </ul>
+                <div className="pt-4 border-t border-white/15">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5">
+                    Classroom Salient Features
+                  </p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#D4AF37] font-semibold">
+                    {SALIENT_FEATURES.map((feat, idx) => (
+                      <React.Fragment key={feat}>
+                        <span>{feat}</span>
+                        {idx < SALIENT_FEATURES.length - 1 && (
+                          <span className="text-white/25" aria-hidden="true">·</span>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -682,14 +687,25 @@ const App: React.FC = () => {
       {/* Comparative Operational Analysis: Solo Venture vs. EduQuantum Franchise (PDF Page 3) */}
       <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-              Comparative Operational Analysis
-            </p>
-            <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
-              {t.comp_title}
-            </h2>
-            <p className="text-slate-600 text-sm md:text-base">{t.comp_subtitle}</p>
+          <div className="grid lg:grid-cols-12 gap-8 items-center mb-12">
+            <div className="lg:col-span-6 text-center lg:text-left">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
+                Comparative Operational Analysis
+              </p>
+              <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
+                {t.comp_title}
+              </h2>
+              <p className="text-slate-600 text-sm md:text-base">{t.comp_subtitle}</p>
+            </div>
+            <div className="lg:col-span-6">
+              <div className="aspect-video rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
+                <img
+                  src={kotaClassroomImg}
+                  alt="Kota Smartboard Classroom Mentorship with JEE & NEET Students"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">

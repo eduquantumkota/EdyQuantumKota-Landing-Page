@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Award, MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Award, ArrowRight, ChevronDown, ChevronUp, Building2 } from 'lucide-react';
 import {
   NEET_TOPPERS,
   JEE_TOPPERS,
   SCREENING_STEPS,
-  LAUNCH_ROADMAP,
-  NETWORK_CITIES
+  LAUNCH_ROADMAP
 } from '../constants/franchiseData';
+import { IndiaNetworkMap } from './IndiaNetworkMap';
+import partnerReceptionImg from '../assets/images/partner_reception_clean_1797582558292.jpg';
 
 interface ToppersAndRoadmapSectionProps {
   onPartnerInquire: (context: string) => void;
@@ -16,14 +17,17 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
   onPartnerInquire
 }) => {
   const [resultTab, setResultTab] = useState<'neet' | 'jee'>('neet');
+  const [showAllResults, setShowAllResults] = useState(false);
+
   const activeResults = resultTab === 'neet' ? NEET_TOPPERS : JEE_TOPPERS;
+  const visibleResults = showAllResults ? activeResults : activeResults.slice(0, 6);
 
   return (
     <>
-      {/* 2026 Verified Results / Toppers Showcase (PDF Page 6) */}
+      {/* 2026 Verified Results / Toppers Spotlight (PDF Page 6) */}
       <section className="py-20 md:py-24 bg-white border-b border-slate-200" id="results">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
                 Verified Academic Outcomes · 2026 Achievers
@@ -35,7 +39,10 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
 
             <div className="inline-flex p-1 bg-slate-100 rounded-xl self-start md:self-auto">
               <button
-                onClick={() => setResultTab('neet')}
+                onClick={() => {
+                  setResultTab('neet');
+                  setShowAllResults(false);
+                }}
                 className={`px-5 py-2.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
                   resultTab === 'neet'
                     ? 'bg-[#002D62] text-white shadow-sm'
@@ -45,7 +52,10 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
                 NEET-UG Toppers
               </button>
               <button
-                onClick={() => setResultTab('jee')}
+                onClick={() => {
+                  setResultTab('jee');
+                  setShowAllResults(false);
+                }}
                 className={`px-5 py-2.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
                   resultTab === 'jee'
                     ? 'bg-[#002D62] text-white shadow-sm'
@@ -57,8 +67,8 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {activeResults.map((student) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {visibleResults.map((student) => (
               <div
                 key={`${student.name}-${student.achievement}`}
                 className={`p-5 rounded-2xl border transition-colors ${
@@ -96,10 +106,30 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
               </div>
             ))}
           </div>
+
+          {activeResults.length > 6 && (
+            <div className="mt-8 text-center">
+              <button
+                type="button"
+                onClick={() => setShowAllResults((prev) => !prev)}
+                className="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#002D62] font-black text-xs inline-flex items-center gap-2 transition-colors"
+              >
+                {showAllResults ? (
+                  <>
+                    Show Top 6 Spotlight <ChevronUp size={15} />
+                  </>
+                ) : (
+                  <>
+                    View All {activeResults.length} Verified 2026 Achievers <ChevronDown size={15} />
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Onboarding Screening & 7-Step Launch Roadmap (PDF Page 7) */}
+      {/* Onboarding Screening & Visual 7-Step Launch Roadmap + Reception Blueprint (PDF Page 7) */}
       <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200" id="roadmap">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="text-center max-w-3xl mx-auto mb-14">
@@ -132,18 +162,37 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
             ))}
           </div>
 
-          {/* 7-Step Launch Roadmap */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-8 md:p-10">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-100">
-              <h3 className="text-xl md:text-2xl font-brand font-black text-[#002D62]">
-                7-Step City Launch Execution Timeline
-              </h3>
-              <button
-                onClick={() => onPartnerInquire('Launch Roadmap & City Availability')}
-                className="px-6 py-3 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 self-start md:self-auto whitespace-nowrap"
-              >
-                Book Profile Screening <ArrowRight size={14} />
-              </button>
+          {/* Reception Blueprint + 7-Step Launch Roadmap */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 md:p-10 shadow-sm">
+            <div className="grid lg:grid-cols-12 gap-8 items-center pb-8 mb-8 border-b border-slate-100">
+              <div className="lg:col-span-6 space-y-3">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+                  <Building2 size={14} /> Turnkey Center Launch Blueprint
+                </div>
+                <h3 className="text-2xl md:text-3xl font-brand font-black text-[#002D62]">
+                  7-Step City Launch Execution Timeline
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Our architecture guidelines transform your local premises into an authoritative EduQuantum Kota center featuring parent-counseling cabins, CBT testing bays, and branded reception.
+                </p>
+                <div className="pt-2">
+                  <button
+                    onClick={() => onPartnerInquire('Launch Roadmap & City Availability')}
+                    className="px-6 py-3.5 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    Book Profile Screening <ArrowRight size={14} />
+                  </button>
+                </div>
+              </div>
+              <div className="lg:col-span-6">
+                <div className="aspect-video rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                  <img
+                    src={partnerReceptionImg}
+                    alt="EduQuantum Kota Partner Center Reception and Parent Counseling Cabin"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -163,8 +212,8 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
         </div>
       </section>
 
-      {/* 11-City Pan-India Network Footprint (PDF Page 8) */}
-      <section className="py-16 md:py-20 bg-white border-b border-slate-200" id="network">
+      {/* 11-City Pan-India Interactive Map Network Footprint (PDF Page 8) */}
+      <section className="py-16 md:py-24 bg-white border-b border-slate-200" id="network">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
@@ -180,24 +229,7 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {NETWORK_CITIES.map((loc) => (
-              <div
-                key={loc.city}
-                className="p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#D4AF37] transition-colors"
-              >
-                <div className="flex items-center gap-2 text-[#002D62] font-black text-base mb-1">
-                  <MapPin size={15} className="text-[#D4AF37] shrink-0" />
-                  <span>{loc.city}</span>
-                </div>
-                <div className="text-xs font-semibold text-slate-500 mb-2">{loc.state}</div>
-                <div className="text-[11px] font-bold text-[#002D62]/80 flex items-center gap-1.5">
-                  <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />
-                  <span className="truncate">{loc.highlight}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <IndiaNetworkMap onPartnerInquire={onPartnerInquire} />
         </div>
       </section>
     </>

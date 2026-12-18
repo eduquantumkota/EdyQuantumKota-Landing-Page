@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, FileText, Download, CheckCircle2 } from 'lucide-react';
+import { X, ShieldCheck, ArrowRight, CheckCircle2, Download } from 'lucide-react';
 
 interface LeadMagnetModalProps {
   onClose: () => void;
@@ -9,10 +9,13 @@ interface LeadMagnetModalProps {
 
 export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downloadUrl }) => {
   const [name, setName] = useState('');
+  const [city, setCity] = useState('');
   const [phone, setPhone] = useState('');
+  const [includePdf, setIncludePdf] = useState(true);
   const [submitted, setSubmitted] = useState(false);
 
   const isPhoneValid = /^\d{10}$/.test(phone);
+  const isValid = isPhoneValid && name.trim().length >= 2 && city.trim().length >= 2;
 
   const triggerPdfDownload = async () => {
     const filename = 'EduQuantum_Kota_Franchise_Proposal_2026_27.pdf';
@@ -40,18 +43,20 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isPhoneValid || name.trim().length < 2) return;
+    if (!isValid) return;
 
     setSubmitted(true);
-    triggerPdfDownload();
+    if (includePdf) {
+      triggerPdfDownload();
+    }
 
     setTimeout(() => {
       const msg = encodeURIComponent(
-        `Hi G.G. Sir, I just downloaded the 2026-27 Franchise Proposal.\nName: ${name.trim()}\nWhatsApp: ${phone}\nPlease share city availability and association fee details.`
+        `Hi G.G. Sir, please check city exclusivity & exact Association Fee for:\nName: ${name.trim()}\nCity: ${city.trim()}\nWhatsApp: ${phone}`
       );
       window.open(`https://wa.me/919351099947?text=${msg}`, '_blank');
       onClose();
-    }, 1500);
+    }, 1200);
   };
 
   return (
@@ -79,23 +84,23 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
         <div className="grid md:grid-cols-2">
           <div className="bg-[#D4AF37] p-8 md:p-10 flex flex-col justify-center text-[#002D62]">
             <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-md">
-              <FileText size={28} />
+              <ShieldCheck size={28} />
             </div>
             <p className="text-xs font-extrabold uppercase tracking-wider text-[#002D62]/80 mb-2">
               Academic Session 2026–27
             </p>
             <h2 className="text-2xl md:text-3xl font-black leading-tight mb-4">
-              Official 2026–27 Franchise Proposal
+              Check City Exclusivity & Fee Sheet
             </h2>
             <p className="text-sm font-bold opacity-90 leading-relaxed">
-              Get our complete institutional blueprint, unit economics, and Advance vs. Premium SIP roadmap.
+              Before visiting another portal, verify if your district is open for an exclusive EduQuantum Kota partner center.
             </p>
 
-            <div className="mt-8 space-y-3">
+            <div className="mt-7 space-y-3">
               {[
-                '₹24.40L–₹33.00L Annual Economic Value',
-                '18-Point Advance vs. Premium Matrix',
-                '7-Unit Operational Support Architecture'
+                'City Tier Association Fee Breakdown',
+                'Advance vs. Premium SIP Comparison',
+                'Direct Screening Call with Kota HQ'
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2.5 text-xs md:text-sm font-black">
                   <CheckCircle2 size={16} className="shrink-0" />
@@ -109,45 +114,64 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
             {!submitted ? (
               <>
                 <h3 className="text-xl font-black text-[#002D62] mb-2">
-                  Download Instant PDF Kit
+                  Verify Territory Availability
                 </h3>
-                <p className="text-slate-500 text-sm mb-6">
-                  Enter your name and WhatsApp number for immediate PDF download and city availability check.
+                <p className="text-slate-500 text-sm mb-5">
+                  Receive your city’s exclusivity status and exact setup fee privately on WhatsApp.
                 </p>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
+                <form onSubmit={handleSubmit} className="space-y-3.5">
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    placeholder="Your Full Name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    placeholder="Target City / District"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="10-Digit WhatsApp Number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900 tabular-nums"
+                  />
+                  <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-600 cursor-pointer pt-1">
                     <input
-                      type="text"
-                      required
-                      minLength={2}
-                      placeholder="Your Full Name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900"
+                      type="checkbox"
+                      checked={includePdf}
+                      onChange={(e) => setIncludePdf(e.target.checked)}
+                      className="rounded accent-[#002D62]"
                     />
-                  </div>
-                  <div>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="10-Digit WhatsApp Number"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900 tabular-nums"
-                    />
-                  </div>
+                    Also download 2026–27 Proposal PDF
+                  </label>
                   <button
                     type="submit"
-                    disabled={!isPhoneValid || name.trim().length < 2}
-                    className="w-full py-4 bg-[#002D62] disabled:opacity-50 text-white rounded-xl font-black shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap"
+                    disabled={!isValid}
+                    className="w-full py-4 bg-[#002D62] disabled:opacity-50 text-white rounded-xl font-black shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2 text-sm whitespace-nowrap"
                   >
-                    Download 2026–27 Proposal <Download size={18} />
+                    Check My City Availability <ArrowRight size={17} />
                   </button>
                 </form>
-                <p className="text-[11px] text-slate-400 mt-5 text-center">
-                  Direct PDF download starts immediately upon submission.
-                </p>
+
+                <button
+                  type="button"
+                  onClick={triggerPdfDownload}
+                  className="mt-4 w-full py-2 text-xs font-bold text-[#002D62] hover:text-[#D4AF37] transition-colors inline-flex items-center justify-center gap-1.5"
+                >
+                  <Download size={14} /> Or download Proposal PDF directly
+                </button>
               </>
             ) : (
               <div className="text-center py-10">
@@ -158,9 +182,9 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
                 >
                   <CheckCircle2 size={34} />
                 </motion.div>
-                <h3 className="text-2xl font-black text-[#002D62] mb-2">Proposal Downloading</h3>
+                <h3 className="text-2xl font-black text-[#002D62] mb-2">Territory Check Sent</h3>
                 <p className="text-slate-500 text-sm font-semibold">
-                  Opening WhatsApp to share your city territory report...
+                  Opening WhatsApp with your {city.trim()} availability request...
                 </p>
               </div>
             )}

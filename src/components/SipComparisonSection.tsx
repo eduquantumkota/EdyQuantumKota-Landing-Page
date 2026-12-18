@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
-import { Check, X, ArrowRight, ShieldCheck, Layers, Briefcase } from 'lucide-react';
+import {
+  Check,
+  X,
+  ArrowRight,
+  ShieldCheck,
+  Layers,
+  Briefcase,
+  School,
+  Building2,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 import { SIP_MATRIX_ROWS, OPERATIONAL_UNITS, MatrixValue } from '../constants/franchiseData';
+import schoolSeminarImg from '../assets/images/school_seminar_clean_1797582557366.jpg';
 
 interface SipComparisonSectionProps {
   onSelectModel: (modelName: string) => void;
@@ -26,21 +38,119 @@ const renderMatrixCell = (val: MatrixValue) => {
 
 export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSelectModel }) => {
   const [mobileModel, setMobileModel] = useState<'premium' | 'advance'>('premium');
+  const [partnerTrack, setPartnerTrack] = useState<'school' | 'center'>('school');
+  const [showFullMatrix, setShowFullMatrix] = useState(false);
+
+  const visibleRows = showFullMatrix
+    ? SIP_MATRIX_ROWS
+    : SIP_MATRIX_ROWS.filter((r) => r.isHighlight);
 
   return (
     <section className="py-20 md:py-24 bg-slate-50 border-y border-slate-200" id="models">
       <div className="container mx-auto px-4 max-w-7xl">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
+        <div className="text-center max-w-3xl mx-auto mb-10">
           <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-            Quantum School Integrated Program (SIP) Consideration
+            Flexible Association Formats · Session 2026–27
           </p>
           <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
-            Franchise Model Details: Premium vs. Advance
+            Choose Your Center Track & Support Model
           </h2>
           <p className="text-slate-600 text-sm md:text-base">
-            Compare every facility provided at your study centre—from Kota-standard faculty and study kits to your first 100 digital leads.
+            Whether integrating JEE/NEET inside an existing school or launching a standalone coaching study center, both models run on our Advance and Premium tiers.
           </p>
+        </div>
+
+        {/* 2-Track Partner Clarity Selector */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 mb-12 shadow-sm">
+          <div className="grid sm:grid-cols-2 gap-4 mb-6">
+            <button
+              type="button"
+              onClick={() => setPartnerTrack('school')}
+              className={`p-5 rounded-2xl border text-left transition-all flex items-start gap-4 ${
+                partnerTrack === 'school'
+                  ? 'bg-[#002D62] text-white border-[#002D62] shadow-md'
+                  : 'bg-slate-50 text-[#002D62] border-slate-200 hover:border-[#D4AF37]'
+              }`}
+            >
+              <div
+                className={`p-3 rounded-xl shrink-0 ${
+                  partnerTrack === 'school' ? 'bg-white/10 text-[#D4AF37]' : 'bg-white text-[#002D62]'
+                }`}
+              >
+                <School size={22} />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                  Track A · School Integrated Program (SIP)
+                </div>
+                <div className="text-base md:text-lg font-black mt-0.5">
+                  For Schools & Junior Colleges
+                </div>
+                <p
+                  className={`text-xs mt-1 leading-relaxed ${
+                    partnerTrack === 'school' ? 'text-slate-200' : 'text-slate-500'
+                  }`}
+                >
+                  Integrate Kota JEE/NEET/Foundation classes directly inside your school timetable so students don’t leave for external coaching.
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPartnerTrack('center')}
+              className={`p-5 rounded-2xl border text-left transition-all flex items-start gap-4 ${
+                partnerTrack === 'center'
+                  ? 'bg-[#002D62] text-white border-[#002D62] shadow-md'
+                  : 'bg-slate-50 text-[#002D62] border-slate-200 hover:border-[#D4AF37]'
+              }`}
+            >
+              <div
+                className={`p-3 rounded-xl shrink-0 ${
+                  partnerTrack === 'center' ? 'bg-white/10 text-[#D4AF37]' : 'bg-white text-[#002D62]'
+                }`}
+              >
+                <Building2 size={22} />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                  Track B · Standalone City Franchise Center
+                </div>
+                <div className="text-base md:text-lg font-black mt-0.5">
+                  For Coaching Owners, Teachers & Investors
+                </div>
+                <p
+                  className={`text-xs mt-1 leading-relaxed ${
+                    partnerTrack === 'center' ? 'text-slate-200' : 'text-slate-500'
+                  }`}
+                >
+                  Launch a dedicated EduQuantum Kota brand hub in your city with 100 initial digital leads, faculty hiring, and full branding.
+                </p>
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
+            <span className="font-semibold">
+              {partnerTrack === 'school'
+                ? 'Recommended for Schools: Premium SIP includes 6 in-school Career Seminars & full E-Learning App sync.'
+                : 'Recommended for Standalone Centers: Premium Model includes Emergency Faculty Backup, Manager onboarding & 100 HQ digital leads.'}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onSelectModel(
+                  partnerTrack === 'school'
+                    ? 'School Integrated Program (SIP)'
+                    : 'Standalone City Franchise Center'
+                )
+              }
+              className="text-[#002D62] font-black inline-flex items-center gap-1.5 hover:text-[#D4AF37] transition-colors shrink-0"
+            >
+              Get Track-Specific Blueprint <ArrowRight size={14} />
+            </button>
+          </div>
         </div>
 
         {/* Mobile Segmented Switcher */}
@@ -65,8 +175,31 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
           </div>
         </div>
 
-        {/* 18-Row SIP Comparison Table */}
+        {/* Digestible 6-Highlight / Expandable 18-Row Comparison Matrix */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-14">
+          <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs font-black uppercase tracking-wider text-[#002D62]">
+              {showFullMatrix
+                ? 'Complete 18-Point Facilities Comparison'
+                : 'Key Differences at a Glance (6 Core Differentiators)'}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowFullMatrix((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-black text-[#002D62] hover:text-[#D4AF37] transition-colors self-start sm:self-center"
+            >
+              {showFullMatrix ? (
+                <>
+                  Show Key Highlights Only <ChevronUp size={15} />
+                </>
+              ) : (
+                <>
+                  View All 18 Facilities Checklist <ChevronDown size={15} />
+                </>
+              )}
+            </button>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -91,7 +224,7 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {SIP_MATRIX_ROWS.map((row, idx) => (
+                {visibleRows.map((row, idx) => (
                   <tr key={row.facility} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-3.5 px-6 font-bold text-[#002D62]">{row.facility}</td>
                     <td
@@ -195,20 +328,29 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
           </div>
         </div>
 
-        {/* 7-Unit Premium Model Operational Architecture (PDF Page 5) */}
+        {/* 7-Unit Premium Model Operational Architecture + School Seminar Visual */}
         <div>
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2 flex items-center gap-2">
-                <Layers size={14} /> Premium Model Architecture
+          <div className="grid lg:grid-cols-12 gap-8 items-center mb-10 bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm">
+            <div className="lg:col-span-7 space-y-3">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] flex items-center gap-2">
+                <Layers size={14} /> Premium Model Operational Architecture
               </p>
               <h3 className="text-2xl md:text-4xl font-brand font-black text-[#002D62]">
-                7-Unit Comprehensive Business & Operational Support
+                7-Unit Comprehensive Launch & Admissions Engine
               </h3>
+              <p className="text-sm md:text-base text-slate-600 leading-relaxed">
+                From conducting 6 in-person school career seminars and deploying our manager for 10 launch days, to hiring telecallers, counsellors, and Kota faculty—our HQ team handles full execution.
+              </p>
             </div>
-            <p className="text-sm text-slate-500 max-w-md">
-              Complete end-to-end execution from Kota Head Office covering marketing, hiring, academics, tech, and printed modules.
-            </p>
+            <div className="lg:col-span-5">
+              <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                <img
+                  src={schoolSeminarImg}
+                  alt="EduQuantum Kota School Career Seminar and Admission Launch Event"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

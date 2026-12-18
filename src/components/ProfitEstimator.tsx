@@ -1,10 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { TrendingUp, Users, Wallet, ArrowRight } from 'lucide-react';
+import { TrendingUp, Users, Wallet, ArrowRight, BarChart3 } from 'lucide-react';
 import { UNIT_ECONOMICS } from '../constants/franchiseData';
+
+const SCENARIO_PRESETS = [
+  { id: 'y1', label: 'Year 1 Launch', sub: '80 Students · ₹45k', students: 80, fee: 45000 },
+  { id: 'base', label: 'Baseline Target', sub: '100 Students · ₹50k', students: 100, fee: 50000 },
+  { id: 'y2', label: 'Year 2 Mature', sub: '220 Students · ₹55k', students: 220, fee: 55000 }
+];
 
 export const ProfitEstimator: React.FC = () => {
   const [students, setStudents] = useState(100);
   const [fee, setFee] = useState(50000);
+
+  const individualItems = UNIT_ECONOMICS.filter((row) => !row.isTotal);
+  const totalRow = UNIT_ECONOMICS.find((row) => row.isTotal);
 
   const stats = useMemo(() => {
     const grossRevenue = students * fee;
@@ -17,6 +26,8 @@ export const ProfitEstimator: React.FC = () => {
     return {
       grossRevenue: grossRevenue.toLocaleString('en-IN'),
       annualRoyalty: Math.round(annualRoyalty).toLocaleString('en-IN'),
+      directCost: Math.round(directDeliveryCost).toLocaleString('en-IN'),
+      fixedCost: fixedOpsCost.toLocaleString('en-IN'),
       netProfit: netProfit > 0 ? Math.round(netProfit).toLocaleString('en-IN') : '0',
       margin: netProfit > 0 ? margin.toFixed(1) : '0.0',
       isPositive: netProfit > 0
@@ -25,50 +36,61 @@ export const ProfitEstimator: React.FC = () => {
 
   return (
     <div className="space-y-10">
-      {/* Financial Architecture & Unit Economics Table from PDF Page 3 */}
+      {/* Visual Proportional Unit Economics Breakdown (PDF Page 3) */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-6 md:px-10 md:py-8 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/60">
+        <div className="px-6 py-6 md:px-10 md:py-8 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/70">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#D4AF37] mb-1">
-              Financial Architecture & Unit Economics
+            <p className="text-xs font-bold uppercase tracking-wider text-[#D4AF37] mb-1 flex items-center gap-1.5">
+              <BarChart3 size={14} /> Financial Architecture & Unit Economics
             </p>
             <h3 className="text-2xl md:text-3xl font-brand font-black text-[#002D62]">
-              ₹24.40 Lakh – ₹33.00 Lakh Annual Value Created
+              {totalRow?.annualValue || '₹24.40 L – ₹33.00 Lakh'} Annual Value Created
             </h3>
+            <p className="text-xs md:text-sm text-slate-500 mt-1">
+              Operational savings + technology & marketing efficiency you gain vs. running solo.
+            </p>
           </div>
-          <div className="text-xs font-semibold text-slate-600">
-            Target Payback Period: <span className="text-[#002D62] font-black">12–18 Months</span>
+          <div className="px-5 py-3 rounded-2xl bg-[#002D62] text-white text-xs font-bold shrink-0 self-start md:self-center">
+            Target Payback: <span className="text-[#D4AF37] font-black">12–18 Months</span>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#002D62] text-white text-xs uppercase tracking-wider">
-                <th className="py-4 px-6 font-bold">Benefit Head</th>
-                <th className="py-4 px-6 font-bold">Monthly Value / Impact</th>
-                <th className="py-4 px-6 font-bold">Annual Value Created</th>
-                <th className="py-4 px-6 font-bold">Strategic Driver</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {UNIT_ECONOMICS.map((row) => (
-                <tr
-                  key={row.head}
-                  className={
-                    row.isTotal
-                      ? 'bg-[#D4AF37]/15 font-black text-[#002D62]'
-                      : 'hover:bg-slate-50/80 text-slate-700'
-                  }
-                >
-                  <td className="py-4 px-6 font-bold text-[#002D62]">{row.head}</td>
-                  <td className="py-4 px-6 tabular-nums font-medium">{row.monthlyImpact}</td>
-                  <td className="py-4 px-6 tabular-nums font-black text-[#002D62]">{row.annualValue}</td>
-                  <td className="py-4 px-6 text-slate-600">{row.driver}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="p-6 md:p-10 grid md:grid-cols-2 gap-6">
+          {individualItems.map((row, idx) => {
+            const fillPct = Math.min(100, Math.round((row.maxLakhs / 10.5) * 100));
+            return (
+              <div
+                key={row.head}
+                className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      0{idx + 1} · {row.monthlyImpact}
+                    </div>
+                    <h4 className="text-base font-black text-[#002D62] mt-0.5">{row.head}</h4>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-base md:text-lg font-black text-[#002D62] tabular-nums">
+                      {row.annualValue}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Proportional Visual Value Bar */}
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      idx % 2 === 1 ? 'bg-[#D4AF37]' : 'bg-[#002D62]'
+                    }`}
+                    style={{ width: `${fillPct}%` }}
+                  />
+                </div>
+
+                <p className="text-xs font-medium text-slate-600">{row.driver}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -77,7 +99,7 @@ export const ProfitEstimator: React.FC = () => {
         <div className="grid lg:grid-cols-2 items-stretch">
           {/* Controls */}
           <div className="p-8 md:p-12 bg-slate-50 flex flex-col justify-center">
-            <div className="mb-8">
+            <div className="mb-6">
               <p className="text-xs font-bold uppercase tracking-wider text-[#002D62] flex items-center gap-2 mb-2">
                 <TrendingUp size={15} className="text-[#D4AF37]" /> Interactive Center Projection
               </p>
@@ -85,11 +107,42 @@ export const ProfitEstimator: React.FC = () => {
                 Estimate Your Annual Net Return
               </h3>
               <p className="text-slate-500 text-sm mt-2">
-                Includes EduQuantum’s centralized faculty savings and transparent 15% annual revenue royalty.
+                Select a launch stage preset or adjust sliders to see exact P&L with our 15% annual royalty.
               </p>
             </div>
 
-            <div className="space-y-8">
+            {/* Scenario Presets */}
+            <div className="grid grid-cols-3 gap-2.5 mb-7">
+              {SCENARIO_PRESETS.map((preset) => {
+                const isActive = students === preset.students && fee === preset.fee;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setStudents(preset.students);
+                      setFee(preset.fee);
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      isActive
+                        ? 'bg-[#002D62] text-white border-[#002D62] shadow-sm'
+                        : 'bg-white text-[#002D62] border-slate-200 hover:border-[#D4AF37]'
+                    }`}
+                  >
+                    <div className="text-xs font-black">{preset.label}</div>
+                    <div
+                      className={`text-[10px] font-semibold mt-0.5 tabular-nums ${
+                        isActive ? 'text-[#D4AF37]' : 'text-slate-500'
+                      }`}
+                    >
+                      {preset.sub}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-7">
               <div className="space-y-3">
                 <div className="flex justify-between items-end">
                   <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
@@ -153,9 +206,23 @@ export const ProfitEstimator: React.FC = () => {
                 </div>
               </div>
 
-              <div className="h-px bg-white/15 w-full" />
+              {/* Transparent P&L Line Breakdown */}
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-4 space-y-2 text-xs">
+                <div className="flex justify-between text-slate-200">
+                  <span>Centralized Faculty & Material Allocation (35%)</span>
+                  <span className="font-bold tabular-nums">−₹{stats.directCost}</span>
+                </div>
+                <div className="flex justify-between text-slate-200">
+                  <span>Annual EduQuantum Royalty (15%)</span>
+                  <span className="font-bold tabular-nums">−₹{stats.annualRoyalty}</span>
+                </div>
+                <div className="flex justify-between text-slate-200">
+                  <span>Estimated Fixed Local Center Ops</span>
+                  <span className="font-bold tabular-nums">−₹{stats.fixedCost}</span>
+                </div>
+              </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-4 pt-1">
                 <div>
                   <div className="text-slate-300 text-[11px] font-bold uppercase tracking-wider mb-1">
                     Net Partner Profit
@@ -182,7 +249,7 @@ export const ProfitEstimator: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-3">
+              <div className="pt-2">
                 <button
                   onClick={() =>
                     window.open(
@@ -196,9 +263,6 @@ export const ProfitEstimator: React.FC = () => {
                 >
                   Get Detailed Financial Sheet <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                 </button>
-                <p className="text-center text-[11px] text-slate-300/80 mt-3">
-                  *Includes ₹15L estimated annual fixed center expenses, 35% faculty/material allocation, and 15% company royalty.
-                </p>
               </div>
             </div>
           </div>

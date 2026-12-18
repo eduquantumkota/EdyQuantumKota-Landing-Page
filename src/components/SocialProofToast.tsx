@@ -3,11 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Users, MapPin } from 'lucide-react';
 
 const INQUIRIES = [
-  { name: 'Rahul S.', city: 'Pune', time: '2 mins ago' },
-  { name: 'Amit K.', city: 'Nagpur', time: '5 mins ago' },
-  { name: 'Priya M.', city: 'Indore', time: '12 mins ago' },
-  { name: 'Sanjay D.', city: 'Ahmedabad', time: '18 mins ago' },
-  { name: 'Vikram R.', city: 'Surat', time: '25 mins ago' },
+  { name: 'Rajesh K.', city: 'Amravati', time: '2 mins ago' },
+  { name: 'Dr. Deshmukh', city: 'Chandrapur', time: '6 mins ago' },
+  { name: 'Anil P.', city: 'Patna', time: '11 mins ago' },
+  { name: 'Suresh R.', city: 'Hyderabad', time: '17 mins ago' },
+  { name: 'Prakash M.', city: 'Udgir', time: '24 mins ago' },
 ];
 
 export const SocialProofToast: React.FC = () => {

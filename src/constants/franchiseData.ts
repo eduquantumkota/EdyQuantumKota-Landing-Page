@@ -78,6 +78,7 @@ export interface UnitEconomicRow {
   monthlyImpact: string;
   annualValue: string;
   driver: string;
+  maxLakhs: number;
   isTotal?: boolean;
 }
 
@@ -86,43 +87,50 @@ export const UNIT_ECONOMICS: UnitEconomicRow[] = [
     head: "Operational Support",
     monthlyImpact: "₹40,000 / month",
     annualValue: "₹4.80 Lakh",
-    driver: "Full operational handholding for 12 months"
+    driver: "Full operational handholding for 12 months",
+    maxLakhs: 4.8
   },
   {
     head: "Faculty Salary Optimization",
     monthlyImpact: "₹60,000 – ₹80,000 / month",
     annualValue: "₹7.20 L – ₹9.60 Lakh",
-    driver: "Centralized negotiation savings across 4 faculties"
+    driver: "Centralized negotiation savings across 4 faculties",
+    maxLakhs: 9.6
   },
   {
     head: "Support Staff Optimization",
     monthlyImpact: "₹20,000 – ₹30,000 / month",
     annualValue: "₹2.40 L – ₹3.60 Lakh",
-    driver: "Lean operations requiring 2 fewer support staff"
+    driver: "Lean operations requiring 2 fewer support staff",
+    maxLakhs: 3.6
   },
   {
     head: "Tech Stack & Online Infrastructure",
     monthlyImpact: "One-time setup",
     annualValue: "₹5.00 L – ₹10.00 Lakh",
-    driver: "Turnkey LMS, mobile app, and testing platform"
+    driver: "Turnkey LMS, mobile app, and testing platform",
+    maxLakhs: 10.0
   },
   {
     head: "Guided Marketing & Media Strategy",
     monthlyImpact: "Strategic allocation",
     annualValue: "₹5.00 Lakh",
-    driver: "Expert ad placement & agency cost elimination"
+    driver: "Expert ad placement & agency cost elimination",
+    maxLakhs: 5.0
   },
   {
     head: "Brand-Driven Revenue Boost",
     monthlyImpact: "Student Admissions",
     annualValue: "Generated Revenue",
-    driver: "High conversions via brand seminars & webinars"
+    driver: "High conversions via brand seminars & webinars",
+    maxLakhs: 8.5
   },
   {
     head: "Total Annual Economic Impact",
     monthlyImpact: "Combined Advantage",
     annualValue: "₹24.40 L – ₹33.00 Lakh",
     driver: "Combined savings and extra revenue generated",
+    maxLakhs: 33.0,
     isTotal: true
   }
 ];
@@ -133,26 +141,27 @@ export interface SipMatrixRow {
   facility: string;
   premium: MatrixValue;
   advance: MatrixValue;
+  isHighlight?: boolean;
 }
 
 export const SIP_MATRIX_ROWS: SipMatrixRow[] = [
   { facility: "Brand Recognition", premium: true, advance: true },
   { facility: "Infrastructure Setup Guidance", premium: true, advance: true },
   { facility: "Faculty Recruitment", premium: true, advance: true },
-  { facility: "Faculty Replacement", premium: true, advance: "✓*" },
-  { facility: "Damage Control", premium: true, advance: false },
+  { facility: "Faculty Replacement", premium: true, advance: "✓*", isHighlight: true },
+  { facility: "Damage Control (Emergency Faculty Backup & Audit)", premium: true, advance: false, isHighlight: true },
   { facility: "Faculty Training", premium: true, advance: true },
   { facility: "Management Support", premium: true, advance: true },
   { facility: "Operational Support", premium: true, advance: true },
-  { facility: "Hard Copy Study Material", premium: true, advance: true },
+  { facility: "Hard Copy Study Material & Student Kit", premium: true, advance: true, isHighlight: true },
   { facility: "Test Paper & DPP", premium: true, advance: true },
   { facility: "Student Kit", premium: true, advance: true },
   { facility: "Live Orientation Session", premium: true, advance: true },
   { facility: "Offline & Online Marketing Support", premium: true, advance: true },
-  { facility: "Offline Seminar", premium: "6 Seminars", advance: "2 Seminars" },
-  { facility: "E-Learning App Full Access", premium: true, advance: false },
+  { facility: "Offline Seminar", premium: "6 Seminars", advance: "2 Seminars", isHighlight: true },
+  { facility: "E-Learning App Full Access", premium: true, advance: false, isHighlight: true },
   { facility: "E-Learning App Partial Access", premium: true, advance: true },
-  { facility: "First 100 Leads Via Digital Ads", premium: true, advance: true },
+  { facility: "First 100 Leads Via Digital Ads", premium: true, advance: true, isHighlight: true },
   { facility: "Printable Promotional Design (Soft Copy)", premium: true, advance: true }
 ];
 
