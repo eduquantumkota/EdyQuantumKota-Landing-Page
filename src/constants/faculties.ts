@@ -1,8 +1,17 @@
-export const faculties = [
+export interface FacultyMember {
+  name: string;
+  subject_key: string;
+  role_key: string;
+  exp_val: string;
+  qualification_key: string;
+  image: string;
+}
+
+export const faculties: FacultyMember[] = [
   {
     name: "Gorkey Godara",
     subject_key: "Physics",
-    role_key: "Founder",
+    role_key: "Founder & Academic Director",
     exp_val: "17+",
     qualification_key: "Specialist in JEE Advanced Physics",
     image: "https://lh3.googleusercontent.com/d/1luFFC0j_NJ1YOoyvtQV-el09soK4t_gf"
@@ -41,7 +50,9 @@ export const galleryImages = [
 ];
 
 export const BRAND_NAME = "EduQuantum Kota";
+export const LEGAL_ENTITY_NAME = "EDUQUANTUM INNOVATIVE LEARNING SOLUTIONS PVT. LTD.";
 export const FOUNDER_NAME = "Gorkey Godara";
 export const FOUNDER_NICKNAME = "G.G. Sir";
 export const LOGO_URL = "https://lh3.googleusercontent.com/d/1lv6QVksAjYZdSTpcTX6mxkCmOKZl85T_";
 export const FOUNDER_IMAGE = "https://lh3.googleusercontent.com/d/1UykyRhRknVxLRI85iJW1AH6kC2h6yU7h";
+export const PROPOSAL_PDF_URL = "./assets/aistudio/Franchise_Proposal_Final_495be0fc.pdf";

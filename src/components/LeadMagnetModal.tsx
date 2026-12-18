@@ -1,104 +1,167 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { X, FileText, Download, CheckCircle2 } from 'lucide-react';
 
 interface LeadMagnetModalProps {
   onClose: () => void;
-  downloadUrl?: string;
+  downloadUrl: string;
 }
 
 export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downloadUrl }) => {
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  const isPhoneValid = /^\d{10}$/.test(phone);
+
+  const triggerPdfDownload = async () => {
+    const filename = 'EduQuantum_Kota_Franchise_Proposal_2026_27.pdf';
+    try {
+      const response = await fetch(downloadUrl);
+      if (!response.ok) throw new Error('Fetch failed');
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1500);
+    } catch {
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isPhoneValid || name.trim().length < 2) return;
+
     setSubmitted(true);
-    // In a real app, you'd send this to your backend
+    triggerPdfDownload();
+
     setTimeout(() => {
-      if (downloadUrl) {
-        window.open(downloadUrl, '_blank');
-      }
-      window.open('https://wa.me/919351099947?text=I want the Free 2025 Franchise Business Blueprint.', '_blank');
+      const msg = encodeURIComponent(
+        `Hi G.G. Sir, I just downloaded the 2026-27 Franchise Proposal.\nName: ${name.trim()}\nWhatsApp: ${phone}\nPlease share city availability and association fee details.`
+      );
+      window.open(`https://wa.me/919351099947?text=${msg}`, '_blank');
       onClose();
-    }, 2000);
+    }, 1500);
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#002D62]/80 backdrop-blur-md"
     >
-      <motion.div 
-        initial={{ scale: 0.9, y: 20 }}
+      <motion.div
+        initial={{ scale: 0.94, y: 16 }}
         animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.9, y: 20 }}
-        className="relative bg-white w-full max-w-2xl rounded-[3rem] overflow-hidden shadow-2xl"
+        exit={{ scale: 0.94, y: 16 }}
+        transition={{ duration: 0.18 }}
+        className="relative bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
       >
-        <button 
+        <button
           onClick={onClose}
-          className="absolute top-6 right-6 p-2 rounded-full bg-slate-100 text-slate-400 hover:text-[#002D62] transition-colors z-10"
+          aria-label="Close modal"
+          className="absolute top-5 right-5 p-2 rounded-full bg-slate-100 text-slate-500 hover:text-[#002D62] transition-colors z-10"
         >
           <X size={20} />
         </button>
 
         <div className="grid md:grid-cols-2">
-          <div className="bg-[#D4AF37] p-10 flex flex-col justify-center text-[#002D62]">
-            <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-lg">
-              <FileText size={32} />
+          <div className="bg-[#D4AF37] p-8 md:p-10 flex flex-col justify-center text-[#002D62]">
+            <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-md">
+              <FileText size={28} />
             </div>
-            <h2 className="text-3xl font-black leading-tight mb-4">Free 2025 Business Blueprint</h2>
-            <p className="font-bold opacity-80 leading-relaxed">Download our complete guide on how to build a ₹1Cr+ coaching center in your city.</p>
-            
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#002D62]/80 mb-2">
+              Academic Session 2026–27
+            </p>
+            <h2 className="text-2xl md:text-3xl font-black leading-tight mb-4">
+              Official 2026–27 Franchise Proposal
+            </h2>
+            <p className="text-sm font-bold opacity-90 leading-relaxed">
+              Get our complete institutional blueprint, unit economics, and Advance vs. Premium SIP roadmap.
+            </p>
+
             <div className="mt-8 space-y-3">
-              {['12-Book Academic Architecture', 'Hybrid Testing Engine Access', '0% Royalty Business Plan'].map((item, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm font-black">
-                  <CheckCircle2 size={16} />
-                  {item}
+              {[
+                '₹24.40L–₹33.00L Annual Economic Value',
+                '18-Point Advance vs. Premium Matrix',
+                '7-Unit Operational Support Architecture'
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-2.5 text-xs md:text-sm font-black">
+                  <CheckCircle2 size={16} className="shrink-0" />
+                  <span>{item}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="p-10 flex flex-col justify-center">
+          <div className="p-8 md:p-10 flex flex-col justify-center">
             {!submitted ? (
               <>
-                <h3 className="text-xl font-black text-[#002D62] mb-2">Where should we send it?</h3>
-                <p className="text-slate-500 text-sm mb-8">Enter your details to get instant access to the PDF kit.</p>
-                
+                <h3 className="text-xl font-black text-[#002D62] mb-2">
+                  Download Instant PDF Kit
+                </h3>
+                <p className="text-slate-500 text-sm mb-6">
+                  Enter your name and WhatsApp number for immediate PDF download and city availability check.
+                </p>
+
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <input 
-                      type="email" 
+                    <input
+                      type="text"
                       required
-                      placeholder="Your Email Address"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-bold"
+                      minLength={2}
+                      placeholder="Your Full Name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900"
                     />
                   </div>
-                  <button 
+                  <div>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="10-Digit WhatsApp Number"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <button
                     type="submit"
-                    className="w-full py-5 bg-[#002D62] text-white rounded-2xl font-black shadow-xl hover:shadow-blue-900/20 hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
+                    disabled={!isPhoneValid || name.trim().length < 2}
+                    className="w-full py-4 bg-[#002D62] disabled:opacity-50 text-white rounded-xl font-black shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap"
                   >
-                    Download Now <Download size={20} />
+                    Download 2026–27 Proposal <Download size={18} />
                   </button>
                 </form>
-                <p className="text-[10px] text-slate-400 mt-6 text-center italic">By downloading, you agree to receive updates via WhatsApp/Email.</p>
+                <p className="text-[11px] text-slate-400 mt-5 text-center">
+                  Direct PDF download starts immediately upon submission.
+                </p>
               </>
             ) : (
               <div className="text-center py-10">
-                <motion.div 
-                  initial={{ scale: 0 }}
+                <motion.div
+                  initial={{ scale: 0.8 }}
                   animate={{ scale: 1 }}
-                  className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6"
+                  className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-5"
                 >
-                  <CheckCircle2 size={40} />
+                  <CheckCircle2 size={34} />
                 </motion.div>
-                <h3 className="text-2xl font-black text-[#002D62] mb-2">Success!</h3>
-                <p className="text-slate-500 font-bold">Redirecting you to the kit...</p>
+                <h3 className="text-2xl font-black text-[#002D62] mb-2">Proposal Downloading</h3>
+                <p className="text-slate-500 text-sm font-semibold">
+                  Opening WhatsApp to share your city territory report...
+                </p>
               </div>
             )}
           </div>

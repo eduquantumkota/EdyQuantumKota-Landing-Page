@@ -1,0 +1,205 @@
+import React, { useState } from 'react';
+import { Award, MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
+import {
+  NEET_TOPPERS,
+  JEE_TOPPERS,
+  SCREENING_STEPS,
+  LAUNCH_ROADMAP,
+  NETWORK_CITIES
+} from '../constants/franchiseData';
+
+interface ToppersAndRoadmapSectionProps {
+  onPartnerInquire: (context: string) => void;
+}
+
+export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> = ({
+  onPartnerInquire
+}) => {
+  const [resultTab, setResultTab] = useState<'neet' | 'jee'>('neet');
+  const activeResults = resultTab === 'neet' ? NEET_TOPPERS : JEE_TOPPERS;
+
+  return (
+    <>
+      {/* 2026 Verified Results / Toppers Showcase (PDF Page 6) */}
+      <section className="py-20 md:py-24 bg-white border-b border-slate-200" id="results">
+        <div className="container mx-auto px-4 max-w-7xl">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
+                Verified Academic Outcomes · 2026 Achievers
+              </p>
+              <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62]">
+                Creating Toppers in NEET-UG & IIT-JEE
+              </h2>
+            </div>
+
+            <div className="inline-flex p-1 bg-slate-100 rounded-xl self-start md:self-auto">
+              <button
+                onClick={() => setResultTab('neet')}
+                className={`px-5 py-2.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
+                  resultTab === 'neet'
+                    ? 'bg-[#002D62] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#002D62]'
+                }`}
+              >
+                NEET-UG Toppers
+              </button>
+              <button
+                onClick={() => setResultTab('jee')}
+                className={`px-5 py-2.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
+                  resultTab === 'jee'
+                    ? 'bg-[#002D62] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#002D62]'
+                }`}
+              >
+                JEE (Main + Adv) Achievers
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {activeResults.map((student) => (
+              <div
+                key={`${student.name}-${student.achievement}`}
+                className={`p-5 rounded-2xl border transition-colors ${
+                  student.category === 'rank'
+                    ? 'bg-[#002D62] text-white border-[#002D62]'
+                    : 'bg-slate-50 text-[#002D62] border-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <Award
+                    size={18}
+                    className={student.category === 'rank' ? 'text-[#D4AF37]' : 'text-[#002D62]'}
+                  />
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      student.category === 'rank' ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {student.category === 'rank' ? 'Top Rank' : '2026 Achiever'}
+                  </span>
+                </div>
+                <div
+                  className={`text-xl font-black tabular-nums mb-1 ${
+                    student.category === 'rank' ? 'text-[#D4AF37]' : 'text-[#002D62]'
+                  }`}
+                >
+                  {student.achievement}
+                </div>
+                <div className="text-sm font-bold truncate">{student.name}</div>
+                {student.appNo && (
+                  <div className="text-[11px] text-slate-400 mt-1 tabular-nums">
+                    App. {student.appNo}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Onboarding Screening & 7-Step Launch Roadmap (PDF Page 7) */}
+      <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200" id="roadmap">
+        <div className="container mx-auto px-4 max-w-7xl">
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
+              Steps to Become a Franchise Partner
+            </p>
+            <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
+              Road Map for Starting Quantum In Your City
+            </h2>
+            <p className="text-slate-600 text-sm md:text-base">
+              A structured onboarding and launch blueprint taking you from initial proposal review to grand inauguration.
+            </p>
+          </div>
+
+          {/* 4-Step Partner Screening */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
+            {SCREENING_STEPS.map((item) => (
+              <div
+                key={item.step}
+                className="bg-white p-6 rounded-2xl border border-slate-200 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="text-xs font-black text-[#D4AF37] uppercase tracking-widest mb-2 tabular-nums">
+                    Stage {item.step}
+                  </div>
+                  <h3 className="text-lg font-black text-[#002D62] mb-2">{item.title}</h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 7-Step Launch Roadmap */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 md:p-10">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-100">
+              <h3 className="text-xl md:text-2xl font-brand font-black text-[#002D62]">
+                7-Step City Launch Execution Timeline
+              </h3>
+              <button
+                onClick={() => onPartnerInquire('Launch Roadmap & City Availability')}
+                className="px-6 py-3 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 self-start md:self-auto whitespace-nowrap"
+              >
+                Book Profile Screening <ArrowRight size={14} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {LAUNCH_ROADMAP.map((milestone) => (
+                <div key={milestone.step} className="flex items-start gap-3.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#002D62] text-[#D4AF37] flex items-center justify-center font-black text-xs shrink-0 tabular-nums">
+                    {milestone.step}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black text-[#002D62] mb-1">{milestone.title}</h4>
+                    <p className="text-xs text-slate-500 leading-relaxed">{milestone.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 11-City Pan-India Network Footprint (PDF Page 8) */}
+      <section className="py-16 md:py-20 bg-white border-b border-slate-200" id="network">
+        <div className="container mx-auto px-4 max-w-7xl">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
+                Kota Head Office to Pan-India Presence
+              </p>
+              <h2 className="text-2xl md:text-4xl font-brand font-black text-[#002D62]">
+                Our 11 Franchisee & Association Cities
+              </h2>
+            </div>
+            <p className="text-xs md:text-sm font-semibold text-slate-500">
+              Maharashtra · Telangana · Andhra Pradesh · Bihar
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {NETWORK_CITIES.map((loc) => (
+              <div
+                key={loc.city}
+                className="p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#D4AF37] transition-colors"
+              >
+                <div className="flex items-center gap-2 text-[#002D62] font-black text-base mb-1">
+                  <MapPin size={15} className="text-[#D4AF37] shrink-0" />
+                  <span>{loc.city}</span>
+                </div>
+                <div className="text-xs font-semibold text-slate-500 mb-2">{loc.state}</div>
+                <div className="text-[11px] font-bold text-[#002D62]/80 flex items-center gap-1.5">
+                  <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />
+                  <span className="truncate">{loc.highlight}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+};
