@@ -87,6 +87,14 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome }) => {
       return;
     }
 
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      window.gtag('event', 'conversion', {
+        'send_to': 'AW-17935729584/tWbdCOeqo88dELCHtuhC',
+        'value': 1.0,
+        'currency': 'INR'
+      });
+    }
+
     void analyticsTracker.submitPartnerLead({
       name: formData.name,
       city: formData.city,

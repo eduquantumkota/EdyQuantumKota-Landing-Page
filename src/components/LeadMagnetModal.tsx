@@ -48,6 +48,14 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
     e.preventDefault();
     if (!isValid) return;
 
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      window.gtag('event', 'conversion', {
+        'send_to': 'AW-17935729584/tWbdCOeqo88dELCHtuhC',
+        'value': 1.0,
+        'currency': 'INR'
+      });
+    }
+
     setSubmitted(true);
     void analyticsTracker.submitPartnerLead({
       name,
