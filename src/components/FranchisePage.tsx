@@ -18,6 +18,7 @@ import {
 } from '../constants/faculties';
 import { SIP_MATRIX_ROWS, MatrixValue } from '../constants/franchiseData';
 import { analyticsTracker } from '../lib/analyticsTracker';
+import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
 
 interface FranchisePageProps {
   onBackHome: () => void;
@@ -87,14 +88,6 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome }) => {
       return;
     }
 
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-      window.gtag('event', 'conversion', {
-        'send_to': 'AW-17935729584/tWbdCOeqo88dELCHtuhC',
-        'value': 1.0,
-        'currency': 'INR'
-      });
-    }
-
     void analyticsTracker.submitPartnerLead({
       name: formData.name,
       city: formData.city,
@@ -107,7 +100,7 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome }) => {
       `*2026–27 Franchise Page Enquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Model:* ${formData.model}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} fee structure and partnership details.`
     );
     analyticsTracker.trackAction('Clicked WhatsApp Inquiry (Franchise Page)');
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
+    sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`);
   };
 
   const getInputClass = (field: string) => {

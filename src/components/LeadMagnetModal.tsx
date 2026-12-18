@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, ShieldCheck, ArrowRight, CheckCircle2, Download } from 'lucide-react';
 import { analyticsTracker } from '../lib/analyticsTracker';
 import { WHATSAPP_NUMBER } from '../constants/faculties';
+import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
 
 interface LeadMagnetModalProps {
   onClose: () => void;
@@ -48,14 +49,6 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
     e.preventDefault();
     if (!isValid) return;
 
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-      window.gtag('event', 'conversion', {
-        'send_to': 'AW-17935729584/tWbdCOeqo88dELCHtuhC',
-        'value': 1.0,
-        'currency': 'INR'
-      });
-    }
-
     setSubmitted(true);
     void analyticsTracker.submitPartnerLead({
       name,
@@ -73,7 +66,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
       const msg = encodeURIComponent(
         `Hi G.G. Sir, please check city exclusivity & exact Association Fee for:\nName: ${name.trim()}\nCity: ${city.trim()}\nWhatsApp: ${phone}`
       );
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
+      sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`);
       onClose();
     }, 1200);
   };

@@ -53,6 +53,7 @@ import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
 import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
 import { analyticsTracker } from './src/lib/analyticsTracker';
 import { AdminDashboardModal } from './src/components/AdminDashboardModal';
+import { sendEnquiryAndOpenWhatsApp } from './src/utils/whatsappConversion';
 
 const SHOW_RESULT_CLAIMS = false;
 const SHOW_BADGES = false;
@@ -447,7 +448,7 @@ const App: React.FC = () => {
   const openWhatsApp = useCallback((msg: string) => {
     analyticsTracker.trackAction('Clicked WhatsApp Inquiry');
     const encodedMsg = encodeURIComponent(msg);
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`, '_blank');
+    sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`);
   }, []);
 
   const handleDownloadProposal = useCallback(async (e?: React.MouseEvent) => {
@@ -500,13 +501,6 @@ const App: React.FC = () => {
     if (Object.keys(errors).length > 0) {
       setTouched({ name: true, city: true, phone: true });
       return;
-    }
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-      window.gtag('event', 'conversion', {
-        'send_to': 'AW-17935729584/tWbdCOeqo88dELCHtuhC',
-        'value': 1.0,
-        'currency': 'INR'
-      });
     }
     void analyticsTracker.submitPartnerLead({
       name: formData.name,
