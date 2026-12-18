@@ -56,3 +56,4 @@ export const FOUNDER_NICKNAME = "G.G. Sir";
 export const LOGO_URL = "https://lh3.googleusercontent.com/d/1lv6QVksAjYZdSTpcTX6mxkCmOKZl85T_";
 export const FOUNDER_IMAGE = "https://lh3.googleusercontent.com/d/1UykyRhRknVxLRI85iJW1AH6kC2h6yU7h";
 export const PROPOSAL_PDF_URL = "./assets/aistudio/Franchise_Proposal_Final_495be0fc.pdf";
+export const WHATSAPP_NUMBER = "919351099947";

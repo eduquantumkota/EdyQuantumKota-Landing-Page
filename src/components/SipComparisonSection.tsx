@@ -306,7 +306,7 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
               <ShieldCheck size={16} /> Franchise Partner Capital & Royalty Structure
             </div>
             <h3 className="text-2xl md:text-3xl font-brand font-black">
-              Clear Investment Framework — Zero Hidden Charges
+              Clear Investment Framework — Clear fee structure shared on request
             </h3>
             <div className="grid sm:grid-cols-3 gap-4 pt-2">
               <div className="bg-white/10 rounded-2xl p-5 border border-white/10">

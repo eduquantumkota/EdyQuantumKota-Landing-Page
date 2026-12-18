@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, ShieldCheck, ArrowRight, CheckCircle2, Download } from 'lucide-react';
 import { analyticsTracker } from '../lib/analyticsTracker';
+import { WHATSAPP_NUMBER } from '../constants/faculties';
 
 interface LeadMagnetModalProps {
   onClose: () => void;
@@ -64,7 +65,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
       const msg = encodeURIComponent(
         `Hi G.G. Sir, please check city exclusivity & exact Association Fee for:\nName: ${name.trim()}\nCity: ${city.trim()}\nWhatsApp: ${phone}`
       );
-      window.open(`https://wa.me/919351099947?text=${msg}`, '_blank');
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
       onClose();
     }, 1200);
   };

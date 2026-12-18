@@ -69,7 +69,7 @@ export const SOLO_VS_FRANCHISE: ComparisonPillar[] = [
   {
     pillar: "Time-to-Market & Break-Even",
     solo: "18–36 months to establish operational stability; high risk of cash flow exhaustion",
-    eduquantum: "Rapid setup; target payback period of 12–18 months with higher margin retention"
+    eduquantum: "Rapid setup; estimated payback of 12–18 months (illustrative estimate, not a guarantee)"
   }
 ];
 
@@ -319,11 +319,11 @@ export interface NetworkCity {
 export const NETWORK_CITIES: NetworkCity[] = [
   { city: "Dahisar", state: "Maharashtra", highlight: "Mumbai Suburban Hub" },
   { city: "Malad", state: "Maharashtra", highlight: "Western Suburbs Center" },
-  { city: "Udgir", state: "Maharashtra", highlight: "25 to 80+ Students · ₹30–40L Profit" },
+  { city: "Udgir", state: "Maharashtra", highlight: "Partner Center · Marathwada" },
   { city: "Amravati", state: "Maharashtra", highlight: "Vidarbha Flagship Hub" },
   { city: "Kinwat", state: "Maharashtra", highlight: "Regional Academic Center" },
   { city: "Nandura", state: "Maharashtra", highlight: "Foundation & JEE/NEET Hub" },
-  { city: "Hinganghat", state: "Maharashtra", highlight: "Dominant Local Market Share" },
+  { city: "Hinganghat", state: "Maharashtra", highlight: "Partner Center" },
   { city: "Chandrapur", state: "Maharashtra", highlight: "Integrated School Partner" },
   { city: "Hyderabad", state: "Telangana", highlight: "South Metro Expansion Hub" },
   { city: "Tirupati", state: "Andhra Pradesh", highlight: "AP Academic Alliance" },

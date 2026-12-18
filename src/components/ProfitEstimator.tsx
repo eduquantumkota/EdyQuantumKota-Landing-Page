@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Users, Wallet, ArrowRight, BarChart3 } from 'lucide-react';
 import { UNIT_ECONOMICS } from '../constants/franchiseData';
+import { WHATSAPP_NUMBER } from '../constants/faculties';
 import { analyticsTracker } from '../lib/analyticsTracker';
 
 const SCENARIO_PRESETS = [
@@ -50,9 +51,17 @@ export const ProfitEstimator: React.FC = () => {
             <p className="text-xs md:text-sm text-slate-500 mt-1">
               Operational savings + technology & marketing efficiency you gain vs. running solo.
             </p>
+            <p className="text-xs font-semibold text-slate-500 mt-1">
+              Estimated figures based on stated assumptions. Not an income guarantee.
+            </p>
           </div>
           <div className="px-5 py-3 rounded-2xl bg-[#002D62] text-white text-xs font-bold shrink-0 self-start md:self-center">
-            Target Payback: <span className="text-[#D4AF37] font-black">12–18 Months</span>
+            <div>
+              Estimated Payback: <span className="text-[#D4AF37] font-black">12–18 Months</span>
+            </div>
+            <div className="text-[10px] font-medium text-slate-300 mt-0.5">
+              Illustrative estimate, not a guarantee
+            </div>
           </div>
         </div>
 
@@ -251,12 +260,16 @@ export const ProfitEstimator: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <p className="text-[11px] leading-relaxed text-slate-300 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
+                This is a sample calculation with assumed numbers. Association fee, setup cost and local expenses are not included unless you enter them. Not an income guarantee.
+              </p>
+
+              <div className="pt-1">
                 <button
                   onClick={() => {
                     analyticsTracker.trackAction(`ROI Sheet Request (${students} Std)`);
                     window.open(
-                      `https://wa.me/919351099947?text=${encodeURIComponent(
+                      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
                         `Hi G.G. Sir, I projected ROI for ${students} students at ₹${fee.toLocaleString('en-IN')} avg fee. Please share the detailed 2026-27 Business Plan & Association Fee.`
                       )}`,
                       '_blank'

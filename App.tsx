@@ -34,7 +34,8 @@ import {
   FOUNDER_NICKNAME,
   LOGO_URL,
   FOUNDER_IMAGE,
-  PROPOSAL_PDF_URL
+  PROPOSAL_PDF_URL,
+  WHATSAPP_NUMBER
 } from './src/constants/faculties';
 import {
   ACADEMIC_PROGRAMS,
@@ -46,12 +47,22 @@ import {
 import { ProfitEstimator } from './src/components/ProfitEstimator';
 import { SipComparisonSection } from './src/components/SipComparisonSection';
 import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSection';
-import { SocialProofToast } from './src/components/SocialProofToast';
 import { LeadMagnetModal } from './src/components/LeadMagnetModal';
+import { FranchisePage } from './src/components/FranchisePage';
 import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
 import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
 import { analyticsTracker } from './src/lib/analyticsTracker';
 import { AdminDashboardModal } from './src/components/AdminDashboardModal';
+
+const SHOW_RESULT_CLAIMS = false;
+const SHOW_BADGES = false;
+
+const checkIsFranchiseRoute = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const params = new URLSearchParams(window.location.search);
+  return path === '/franchise' || params.get('page') === 'franchise';
+};
 
 const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
@@ -66,7 +77,8 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_desc: "Bring Kota's 14-year academic powerhouse to your city. Empower NEET, IIT-JEE & Foundation students with turnkey study modules, CBT testing, and centralized faculty support led by G.G. Sir.",
     stat_exp: "Founder Exp",
     stat_results: "Students Taught",
-    stat_payback: "Target Payback",
+    stat_payback: "Estimated Payback",
+    payback_note: "Illustrative estimate, not a guarantee",
     form_title: "Partner Enquiry Form",
     form_subtitle: "Receive city availability & exact association fee details on WhatsApp.",
     form_placeholder_name: "Full Name",
@@ -85,7 +97,9 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     comp_edu_title: "EduQuantum Kota Partner",
     profit_title: "Financial Architecture & Unit Economics",
     profit_subtitle: "See how centralized Kota operations generate ₹24.40L–₹33.00L in annual value and savings.",
+    profit_disclaimer: "Estimated figures based on stated assumptions. Not an income guarantee.",
     success_title: "Partner Center Success Stories",
+    results_note: "Partner-reported figures. Individual results vary by city, admissions, fees and costs.",
     founder_badge: "Founder & Academic Director",
     founder_title: "14 Years of Institutional Excellence. 17+ Years of Mentorship.",
     founder_quote: "Established in 2012 in Kota, our mission is to democratize Kota-grade competitive coaching. We empower school owners and entrepreneurs with turnkey study architecture, centralized faculty support, and proven pedagogy so local students achieve national top ranks in their own city.",
@@ -110,7 +124,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     metric_students: "25 to 80+ Students",
     metric_profit: "₹30–40 Lakhs Annual Profit",
     metric_hub: "Integrated SIP & Classroom Hub",
-    metric_market: "Dominant Local Market Share",
+    metric_market: "Partner Center",
     success_desc_udgir: "Achieved rapid student growth from 25 to 80+ learners and strong profitability in a single session.",
     success_desc_amravati: "Landmark regional launch driven by Kota brand equity and structured school seminars.",
     success_desc_generic: "Delivering Kota's structured NEET, IIT-JEE & Foundation system to local students with full head-office backing."
@@ -127,7 +141,8 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_desc: "कोटा के 14 वर्षों के विश्वसनीय अकादमिक सिस्टम को अपने शहर में लाएं। जी.जी. सर के मार्गदर्शन में स्टडी मॉड्यूल, CBT टेस्टिंग और फैकल्टी सपोर्ट के साथ NEET, IIT-JEE और फाउंडेशन बैच चलाएं।",
     stat_exp: "संस्थापक अनुभव",
     stat_results: "शिक्षित छात्र",
-    stat_payback: "लक्षित पेबैक",
+    stat_payback: "अनुमानित पेबैक",
+    payback_note: "उदाहरणात्मक अनुमान, गारंटी नहीं",
     form_title: "पार्टनर पूछताछ फॉर्म",
     form_subtitle: "WhatsApp पर शहर की उपलब्धता और एसोसिएशन शुल्क की जानकारी पाएं।",
     form_placeholder_name: "पूरा नाम",
@@ -146,7 +161,9 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     comp_edu_title: "एडुकवांटम कोटा पार्टनर",
     profit_title: "वित्तीय संरचना और यूनिट इकोनॉमिक्स",
     profit_subtitle: "देखें कि कोटा के सेंट्रलाइज्ड सपोर्ट से प्रति वर्ष ₹24.40L–₹33.00L का आर्थिक लाभ कैसे मिलता है।",
+    profit_disclaimer: "दी गई मान्यताओं पर आधारित अनुमानित आंकड़े। यह आय की गारंटी नहीं है।",
     success_title: "पार्टनर सेंटर्स की सफलता की कहानियां",
+    results_note: "पार्टनर द्वारा साझा आंकड़े। शहर, एडमिशन, फीस और खर्च के अनुसार परिणाम भिन्न हो सकते हैं।",
     founder_badge: "संस्थापक और अकादमिक निदेशक",
     founder_title: "14 वर्षों की संस्थागत उत्कृष्टता, 17+ वर्षों का मार्गदर्शन",
     founder_quote: "कोटा में 2012 में स्थापित हमारा मिशन कोटा-स्तर की प्रतियोगी शिक्षा को हर शहर तक पहुँचाना है। हम स्कूल मालिकों और निवेशकों को टर्नकी स्टडी मटेरियल, फैकल्टी सपोर्ट और प्रमाणित शिक्षण प्रणाली के साथ सशक्त बनाते हैं।",
@@ -171,34 +188,138 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     metric_students: "25 से 80+ छात्र",
     metric_profit: "₹30–40 लाख वार्षिक मुनाफा",
     metric_hub: "इंटीग्रेटेड SIP और क्लासरूम हब",
-    metric_market: "प्रमुख स्थानीय मार्केट शेयर",
+    metric_market: "पार्टनर सेंटर",
     success_desc_udgir: "सिर्फ एक सत्र में 25 से 80+ छात्रों की वृद्धि और शानदार वित्तीय लाभ हासिल किया।",
     success_desc_amravati: "कोटा ब्रांड ट्रस्ट और स्कूल सेमिनारों के दम पर क्षेत्र में ऐतिहासिक लॉन्च सफलता।",
     success_desc_generic: "हेड ऑफिस के पूर्ण सहयोग के साथ स्थानीय छात्रों को कोटा-ग्रेड NEET, IIT-JEE और फाउंडेशन शिक्षा प्रदान करना।"
   },
   mr: {
     nav_announcement: "भारतातील सर्वात निकाल-केंद्रित शैक्षणिक प्रणाली",
-    nav_estd: "२०१२ पासून · सत्र २०२६–२७",
+    nav_estd: "२०१२ पासून स्थापित · सत्र २०२६–२७",
     nav_apply: "आता अर्ज करा",
     nav_download: "प्रस्ताव डाउनलोड करा",
     hero_badge: "फ्रँचायझी प्रस्ताव · शैक्षणिक सत्र २०२६–२७",
+    hero_slot_notice: "शैक्षणिक सत्र २०२६–२७ साठी शहर भागीदारी वाटप सुरू",
     hero_title_p1: "तुमचे ",
     hero_title_p2: " केंद्र सुरू करा",
+    hero_desc: "कोटाची १४ वर्षांची विश्वासार्ह शैक्षणिक प्रणाली तुमच्या शहरात आणा. जी.जी. सरांच्या मार्गदर्शनाखाली अभ्यास साहित्य, संगणकीय चाचण्या आणि प्राध्यापक सहकार्यासह NEET, IIT-JEE आणि फाउंडेशन वर्ग चालवा.",
+    stat_exp: "संस्थापक अनुभव",
+    stat_results: "शिकवलेले विद्यार्थी",
+    stat_payback: "अंदाजे परतफेड कालावधी",
+    payback_note: "केवळ उदाहरणादाखल अंदाज, हमी नाही",
+    form_title: "भागीदार चौकशी अर्ज",
+    form_subtitle: "व्हाट्सअ‍ॅपवर शहराची उपलब्धता आणि शुल्क संरचनेची माहिती मिळवा.",
+    form_placeholder_name: "पूर्ण नाव",
+    form_placeholder_city: "शहर / जिल्हा",
+    form_placeholder_phone: "१०-अंकी व्हाट्सअ‍ॅप क्रमांक",
+    form_role_school: "शाळा संचालक",
+    form_role_coaching: "कोचिंग संचालक",
+    form_role_investor: "गुंतवणूकदार",
+    form_role_teacher: "वरिष्ठ शिक्षक / प्राध्यापक",
     form_submit: "पार्टनरशिप किट मिळवा",
     cta_download_kit: "२०२६–२७ प्रस्ताव डाउनलोड करा",
-    urgency_bar: "शैक्षणिक सत्र २०२६–२७ · शहर भागीदारी नोंदणी सुरू"
+    urgency_bar: "शैक्षणिक सत्र २०२६–२७ · शहर भागीदारी नोंदणी सुरू",
+    comp_title: "स्वतंत्र केंद्र विरुद्ध एडुक्वांटम फ्रँचायझी",
+    comp_subtitle: "६ प्रमुख कार्यप्रणाली स्तंभांवरील तुलनात्मक विश्लेषण.",
+    comp_trad_title: "स्वतंत्र (एकल) कोचिंग केंद्र",
+    comp_edu_title: "एडुक्वांटम कोटा भागीदार",
+    profit_title: "आर्थिक रचना आणि युनिट इकॉनॉमिक्स",
+    profit_subtitle: "कोटाच्या केंद्रीय सहाय्यातून दरवर्षी ₹२४.४० लाख ते ₹३३.०० लाख मूल्याची बचत व लाभ कसा तयार होतो ते पहा.",
+    profit_disclaimer: "दिलेल्या गृहीतकांवर आधारित अंदाजे आकडेवारी. उत्पन्नाची कोणतीही हमी नाही.",
+    success_title: "भागीदार केंद्रांच्या यशोगाथा",
+    results_note: "भागीदारांनी नोंदवलेली आकडेवारी. शहर, प्रवेश संख्या, शुल्क आणि खर्चानुसार वैयक्तिक निकाल बदलू शकतात.",
+    founder_badge: "संस्थापक आणि शैक्षणिक संचालक",
+    founder_title: "१४ वर्षांची संस्थात्मक उत्कृष्टता, १७+ वर्षांचे मार्गदर्शन",
+    founder_quote: "२०१२ मध्ये कोटा येथे स्थापन झालेल्या आमच्या संस्थेचे ध्येय कोटा-स्तरीय स्पर्धा परीक्षा प्रशिक्षण प्रत्येक शहरापर्यंत पोहोचवणे हे आहे. आम्ही शाळा संचालक आणि उद्योजकांना संपूर्ण अभ्यास साहित्य, प्राध्यापक सहाय्य आणि सिद्ध अध्यापन प्रणाली देतो.",
+    faculty_badge: "कोटा शैक्षणिक संघ",
+    faculty_title: "आमची अनुभवी प्राध्यापक टीम",
+    faculty_desc: "कोटाच्या सिद्ध वर्गपद्धतीवर आधारित व्याख्यान आराखडा, शिक्षक निवड आणि स्टुडिओ सहाय्य.",
+    gallery_title: "कॅम्पस आणि वर्ग अनुभव",
+    gallery_desc: "भागीदार केंद्रांसाठी तयार केलेले आधुनिक शिक्षण वातावरण आणि शैक्षणिक पायाभूत सुविधा.",
+    footer_quote: "भारताच्या आघाडीच्या संस्थांसाठी सक्षम विद्यार्थी घडवणे — कोटाचा शैक्षणिक वारसा आता तुमच्या शहरात.",
+    footer_visit: "नोंदणीकृत आणि मुख्य कार्यालय",
+    footer_connect: "ऑनलाइन संपर्क",
+    footer_copyright: "सर्व हक्क राखीव. फ्रँचायझी प्रस्ताव शैक्षणिक सत्र २०२६–२७.",
+    cta_floating: "मुख्य कार्यालयाशी बोला",
+    exp_text: "वर्षे",
+    success_udgir: "उदगीर, महाराष्ट्र",
+    success_amravati: "अमरावती, महाराष्ट्र",
+    success_mumbai: "दहिसर आणि मालाड, मुंबई",
+    success_chandrapur: "चंद्रपूर, महाराष्ट्र",
+    success_hyderabad: "हैदराबाद, तेलंगणा",
+    success_tirupati: "तिरुपती, आंध्र प्रदेश",
+    success_patna: "पटना, बिहार",
+    metric_students: "२५ ते ८०+ विद्यार्थी",
+    metric_profit: "₹३०–४० लाख वार्षिक नफा",
+    metric_hub: "एकात्मिक शालेय व वर्ग केंद्र",
+    metric_market: "भागीदार केंद्र",
+    success_desc_udgir: "एकाच शैक्षणिक सत्रात स्थानिक स्तरावर मजबूत विद्यार्थी प्रतिसाद आणि केंद्र प्रगती साध्य केली.",
+    success_desc_amravati: "कोटा ब्रँडची विश्वासार्हता आणि शालेय मार्गदर्शन सत्रांच्या जोरावर प्रभावी प्रादेशिक सुरुवात.",
+    success_desc_generic: "मुख्य कार्यालयाच्या संपूर्ण सहकार्याने स्थानिक विद्यार्थ्यांना कोटा-स्तरीय NEET, IIT-JEE आणि फाउंडेशन शिक्षण देत आहे."
   },
   gu: {
     nav_announcement: "ભારતની સૌથી પરિણામ-કેન્દ્રિત શૈક્ષણિક પ્રણાલી",
-    nav_estd: "2012 થી · સત્ર 2026–27",
+    nav_estd: "૨૦૧૨ થી સ્થાપિત · સત્ર ૨૦૨૬–૨૭",
     nav_apply: "હમણાં અરજી કરો",
     nav_download: "પ્રસ્તાવ ડાઉનલોડ કરો",
-    hero_badge: "ફ્રેન્ચાઇઝી પ્રસ્તાવ · શૈક્ષણિક સત્ર 2026–27",
+    hero_badge: "ફ્રેન્ચાઇઝી પ્રસ્તાવ · શૈક્ષણિક સત્ર ૨૦૨૬–૨૭",
+    hero_slot_notice: "શૈક્ષણિક સત્ર ૨૦૨૬–૨૭ માટે શહેર ભાગીદારી ફાળવણી શરૂ",
     hero_title_p1: "તમારું ",
     hero_title_p2: " સેન્ટર શરૂ કરો",
+    hero_desc: "કોટાની ૧૪ વર્ષની વિશ્વસનીય શૈક્ષણિક પ્રણાલીને તમારા શહેરમાં લાવો. જી.જી. સરના માર્ગદર્શન હેઠળ અભ્યાસ સામગ્રી, કોમ્પ્યુટર આધારિત ટેસ્ટિંગ અને ફેકલ્ટી સપોર્ટ સાથે NEET, IIT-JEE અને ફાઉન્ડેશન બેચ ચલાવો.",
+    stat_exp: "સ્થાપક અનુભવ",
+    stat_results: "શિક્ષિત વિદ્યાર્થીઓ",
+    stat_payback: "અંદાજિત પેબેક",
+    payback_note: "ફક્ત ઉદાહરણરૂપ અંદાજ, ખાતરી નથી",
+    form_title: "પાર્ટનર પૂછપરછ ફોર્મ",
+    form_subtitle: "વોટ્સએપ પર શહેરની ઉપલબ્ધતા અને ફી માળખાની વિગતો મેળવો.",
+    form_placeholder_name: "પૂરું નામ",
+    form_placeholder_city: "શહેર / જિલ્લો",
+    form_placeholder_phone: "૧૦-અંકનો વોટ્સએપ નંબર",
+    form_role_school: "શાળા સંચાલક",
+    form_role_coaching: "કોચિંગ સંચાલક",
+    form_role_investor: "રોકાણકાર",
+    form_role_teacher: "વરિષ્ઠ શિક્ષક / પ્રાધ્યાપક",
     form_submit: "પાર્ટનરશિપ કીટ મેળવો",
-    cta_download_kit: "2026–27 પ્રસ્તાવ ડાઉનલોડ કરો",
-    urgency_bar: "શૈक्षणિક સત્ર 2026–27 · શહેર ભાગીદારી નોંધણી શરૂ"
+    cta_download_kit: "૨૦૨૬–૨૭ પ્રસ્તાવ ડાઉનલોડ કરો",
+    urgency_bar: "શૈક્ષણિક સત્ર ૨૦૨૬–૨૭ · શહેર ભાગીદારી નોંધણી શરૂ",
+    comp_title: "સ્વતંત્ર સંસ્થા વિરુદ્ધ એડ્યુક્વાન્ટમ ફ્રેન્ચાઇઝી",
+    comp_subtitle: "૬ મહત્વપૂર્ણ વ્યાવસાયિક આધારસ્તંભો પર તુલનાત્મક વિશ્લેષણ.",
+    comp_trad_title: "સ્વતંત્ર (એકલ) કોચિંગ સેન્ટર",
+    comp_edu_title: "એડ્યુક્વાન્ટમ કોટા પાર્ટનર",
+    profit_title: "નાણાકીય માળખું અને યુનિટ ઇકોનોમિક્સ",
+    profit_subtitle: "જુઓ કે કોટાના કેન્દ્રિય સપોર્ટથી વાર્ષિક ₹૨૪.૪૦ લાખથી ₹૩૩.૦૦ લાખ સુધીનું આર્થિક મૂલ્ય અને બચત કેવી રીતે થાય છે.",
+    profit_disclaimer: "જણાવેલી ધારણાઓ પર આધારિત અંદાજિત આંકડા. આવકની કોઈ ખાતરી નથી.",
+    success_title: "પાર્ટનર સેન્ટર્સની સફળતાની ગાથાઓ",
+    results_note: "પાર્ટનર દ્વારા જણાવેલ આંકડા. શહેર, પ્રવેશ, ફી અને ખર્ચ મુજબ પરિણામો બદલાઈ શકે છે.",
+    founder_badge: "સ્થાપક અને શૈક્ષણિક નિયામક",
+    founder_title: "૧૪ વર્ષની સંસ્થાકીય શ્રેષ્ઠતા, ૧૭+ વર્ષનું માર્ગદર્શન",
+    founder_quote: "૨૦૧૨માં કોટામાં સ્થપાયેલ અમારી સંસ્થાનો ઉદ્દેશ્ય કોટા-સ્તરનું સ્પર્ધાત્મક શિક્ષણ દરેક શહેર સુધી પહોંચાડવાનો છે. અમે શાળા સંચાલકો અને સાહસિકોને સંપૂર્ણ અભ્યાસ સામગ્રી, ફેકલ્ટી સપોર્ટ અને પ્રમાણિત શિક્ષણ પદ્ધતિ પ્રદાન કરીએ છીએ.",
+    faculty_badge: "કોટા શૈક્ષણિક ટીમ",
+    faculty_title: "અમારી અનુભવી ફેકલ્ટી ટીમ",
+    faculty_desc: "કોટાની પ્રમાણિત વર્ગખંડ પદ્ધતિ પર આધારિત લેક્ચર પ્લાન, ફેકલ્ટી પસંદગી અને સ્ટુડિયો સપોર્ટ.",
+    gallery_title: "કેમ્પસ અને વર્ગખંડ અનુભવ",
+    gallery_desc: "પાર્ટનર સેન્ટર્સ માટે તૈયાર કરાયેલ આધુનિક શિક્ષણ વાતાવરણ અને શૈક્ષણિક માળખાકીય સુવિધા.",
+    footer_quote: "ભારતની અગ્રણી સંસ્થાઓ માટે તેજસ્વી વિદ્યાર્થીઓનું ઘડતર — કોટાનો શૈક્ષણિક વારસો હવે તમારા શહેરમાં.",
+    footer_visit: "નોંધાયેલ અને મુખ્ય કાર્યાલય",
+    footer_connect: "ઓનલાઈન જોડાઓ",
+    footer_copyright: "સર્વ હક અનામત. ફ્રેન્ચાઇઝી પ્રસ્તાવ શૈક્ષણિક સત્ર ૨૦૨૬–૨૭.",
+    cta_floating: "મુખ્ય કાર્યાલય સાથે વાત કરો",
+    exp_text: "વર્ષ",
+    success_udgir: "ઉદગીર, મહારાષ્ટ્ર",
+    success_amravati: "અમરાવતી, મહારાષ્ટ્ર",
+    success_mumbai: "દહિસર અને મલાડ, મુંબઈ",
+    success_chandrapur: "ચંદ્રપુર, મહારાષ્ટ્ર",
+    success_hyderabad: "હૈદરાબાદ, તેલંગાણા",
+    success_tirupati: "તિરુપતિ, આંધ્ર પ્રદેશ",
+    success_patna: "પટના, બિહાર",
+    metric_students: "૨૫ થી ૮૦+ વિદ્યાર્થીઓ",
+    metric_profit: "₹૩૦–૪૦ લાખ વાર્ષિક નફો",
+    metric_hub: "સંકલિત શાળા અને વર્ગખંડ કેન્દ્ર",
+    metric_market: "પાર્ટનર સેન્ટર",
+    success_desc_udgir: "માત્ર એક જ શૈક્ષણિક સત્રમાં સ્થાનિક સ્તરે નોંધપાત્ર વિદ્યાર્થી પ્રતિસાદ અને કેન્દ્રની પ્રગતિ હાંસલ કરી.",
+    success_desc_amravati: "કોટા બ્રાન્ડની વિશ્વસનીયતા અને શાળા સેમિનારોના આધારે પ્રભાવી પ્રાદેશિક શરૂઆત.",
+    success_desc_generic: "મુખ્ય કાર્યાલયના સંપૂર્ણ સહયોગ સાથે સ્થાનિક વિદ્યાર્થીઓને કોટા-સ્તરનું NEET, IIT-JEE અને ફાઉન્ડેશન શિક્ષણ આપવું."
   }
 };
 
@@ -209,9 +330,8 @@ const languages = [
   { name: 'ગુજરાતી', code: 'gu' }
 ];
 
-const WHATSAPP_RAW = "919351099947";
-
 const App: React.FC = () => {
+  const [isFranchisePage, setIsFranchisePage] = useState<boolean>(checkIsFranchiseRoute);
   const [currentLang, setCurrentLang] = useState(
     () => (typeof window !== 'undefined' ? localStorage.getItem('preferredLang') : null) || 'en'
   );
@@ -220,6 +340,12 @@ const App: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
+
+  useEffect(() => {
+    const onPopState = () => setIsFranchisePage(checkIsFranchiseRoute());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     const cleanup = analyticsTracker.init(currentLang);
@@ -254,7 +380,8 @@ const App: React.FC = () => {
         franchisee: "EduQuantum Udgir",
         metric1: t.metric_students,
         metric2: t.metric_profit,
-        desc: t.success_desc_udgir,
+        hasResultClaims: true,
+        desc: SHOW_RESULT_CLAIMS ? t.success_desc_udgir : t.success_desc_generic,
         image: "https://lh3.googleusercontent.com/d/1qc0fFJFFtVh8RLyu26if_IER2lnTyIzL"
       },
       {
@@ -320,7 +447,7 @@ const App: React.FC = () => {
   const openWhatsApp = useCallback((msg: string) => {
     analyticsTracker.trackAction('Clicked WhatsApp Inquiry');
     const encodedMsg = encodeURIComponent(msg);
-    window.open(`https://wa.me/${WHATSAPP_RAW}?text=${encodedMsg}`, '_blank');
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`, '_blank');
   }, []);
 
   const handleDownloadProposal = useCallback(async (e?: React.MouseEvent) => {
@@ -389,6 +516,19 @@ const App: React.FC = () => {
     if (!touched[field]) return 'border-slate-200 focus:border-[#D4AF37]';
     return errors[field] ? 'border-red-500 bg-red-50/30' : 'border-emerald-500 bg-emerald-50/20';
   };
+
+  const navigateTo = useCallback((target: 'home' | 'franchise') => {
+    if (typeof window !== 'undefined') {
+      const url = target === 'franchise' ? '?page=franchise' : '/';
+      window.history.pushState({}, '', url);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setIsFranchisePage(target === 'franchise');
+  }, []);
+
+  if (isFranchisePage) {
+    return <FranchisePage onBackHome={() => navigateTo('home')} />;
+  }
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FDFDFD] text-slate-900 selection:bg-[#D4AF37] selection:text-white pb-20 md:pb-0" lang={currentLang}>
@@ -531,7 +671,7 @@ const App: React.FC = () => {
               <div className="space-y-0.5 sm:space-y-1">
                 <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">12–18 Mo</div>
                 <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_payback}</div>
-                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">Turnkey Launch</div>
+                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium leading-tight">{t.payback_note}</div>
               </div>
             </div>
           </div>
@@ -595,19 +735,29 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Clean Trust Bar (Balanced 2x2 grid on mobile, inline flex on tablet/desktop) */}
+      {/* Clean Trust Bar (Badges gated behind SHOW_BADGES until certificates are verified) */}
       <div className="bg-white py-6 sm:py-8 border-b border-slate-200">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-4 sm:gap-8 md:gap-14 text-slate-600">
-            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-              <ShieldCheck className="text-[#D4AF37] shrink-0" size={18} /> ISO 9001:2015
-            </div>
-            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-              <Award className="text-[#D4AF37] shrink-0" size={18} /> Startup India
-            </div>
-            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-              <Star className="text-[#D4AF37] shrink-0" size={18} /> 4.9/5 Rating
-            </div>
+          <div
+            className={
+              SHOW_BADGES
+                ? 'grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-4 sm:gap-8 md:gap-14 text-slate-600'
+                : 'flex flex-wrap items-center justify-center gap-6 text-slate-600'
+            }
+          >
+            {SHOW_BADGES && (
+              <>
+                <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+                  <ShieldCheck className="text-[#D4AF37] shrink-0" size={18} /> ISO 9001:2015
+                </div>
+                <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+                  <Award className="text-[#D4AF37] shrink-0" size={18} /> Startup India
+                </div>
+                <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
+                  <Star className="text-[#D4AF37] shrink-0" size={18} /> 4.9/5 Rating
+                </div>
+              </>
+            )}
             <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
               <Trophy className="text-[#D4AF37] shrink-0" size={18} /> 14 Years of Excellence
             </div>
@@ -809,6 +959,7 @@ const App: React.FC = () => {
               {t.profit_title}
             </h2>
             <p className="text-slate-600 text-sm md:text-base">{t.profit_subtitle}</p>
+            <p className="text-xs font-semibold text-slate-500 mt-1.5">{t.profit_disclaimer}</p>
           </div>
           <ProfitEstimator />
         </div>
@@ -867,18 +1018,38 @@ const App: React.FC = () => {
                         {c.name}
                       </div>
                       <div className="space-y-3 mb-6">
-                        <div className="flex items-center gap-2.5 text-sm font-bold text-[#002D62]">
-                          <Zap className="text-[#D4AF37]" size={16} />
-                          <span>{c.metric1}</span>
-                        </div>
-                        <div className="flex items-center gap-2.5 text-sm font-bold text-[#002D62]">
-                          <Target className="text-[#D4AF37]" size={16} />
-                          <span>{c.metric2}</span>
-                        </div>
+                        {(!c.hasResultClaims || SHOW_RESULT_CLAIMS) ? (
+                          <>
+                            <div className="flex items-center gap-2.5 text-sm font-bold text-[#002D62]">
+                              <Zap className="text-[#D4AF37]" size={16} />
+                              <span>{c.metric1}</span>
+                            </div>
+                            <div className="flex items-center gap-2.5 text-sm font-bold text-[#002D62]">
+                              <Target className="text-[#D4AF37]" size={16} />
+                              <span>{c.metric2}</span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-2.5 text-sm font-bold text-[#002D62]">
+                              <Zap className="text-[#D4AF37]" size={16} />
+                              <span>{t.metric_hub}</span>
+                            </div>
+                            <div className="flex items-center gap-2.5 text-sm font-bold text-[#002D62]">
+                              <Target className="text-[#D4AF37]" size={16} />
+                              <span>{t.metric_market}</span>
+                            </div>
+                          </>
+                        )}
                       </div>
                       <p className="text-slate-600 text-sm md:text-base leading-relaxed">
                         {c.desc}
                       </p>
+                      {!SHOW_RESULT_CLAIMS && (
+                        <p className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-medium text-slate-500">
+                          {t.results_note}
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1088,6 +1259,18 @@ const App: React.FC = () => {
                     <BookOpen size={16} className="text-[#D4AF37]" /> 2026–27 Proposal PDF
                   </a>
                 </li>
+                <li>
+                  <a
+                    href="?page=franchise"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateTo('franchise');
+                    }}
+                    className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors cursor-pointer"
+                  >
+                    <ShieldCheck size={16} className="text-[#D4AF37]" /> Franchise Models & FAQ
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
@@ -1122,8 +1305,6 @@ const App: React.FC = () => {
           {t.cta_floating}
         </span>
       </button>
-
-      <SocialProofToast />
 
       {/* Compact Sticky Mobile CTA Bar (<= 15% viewport height, safe for 320px+ screens) */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-3 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
