@@ -16,7 +16,7 @@ export const sendEnquiryAndOpenWhatsApp = (waUrl: string) => {
   }
 
   window.gtag('event', 'conversion', {
-    send_to: 'AW-17935729584/tWbdCOeqo88dELCHtuhC',
+    send_to: 'AW-17935729584/N8wDCIW_oM8dELCHtuhC',
     value: 1.0,
     currency: 'INR',
     event_callback: goToWhatsApp,
