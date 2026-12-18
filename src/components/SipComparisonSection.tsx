@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { SIP_MATRIX_ROWS, OPERATIONAL_UNITS, MatrixValue } from '../constants/franchiseData';
 import schoolSeminarImg from '../assets/images/school_seminar_clean_1797582557366.jpg';
+import { analyticsTracker } from '../lib/analyticsTracker';
 
 interface SipComparisonSectionProps {
   onSelectModel: (modelName: string) => void;
@@ -66,7 +67,10 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
           <div className="grid sm:grid-cols-2 gap-4 mb-6">
             <button
               type="button"
-              onClick={() => setPartnerTrack('school')}
+              onClick={() => {
+                setPartnerTrack('school');
+                analyticsTracker.trackAction('Track Selected: School SIP');
+              }}
               className={`p-5 rounded-2xl border text-left transition-all flex items-start gap-4 ${
                 partnerTrack === 'school'
                   ? 'bg-[#002D62] text-white border-[#002D62] shadow-md'
@@ -99,7 +103,10 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
 
             <button
               type="button"
-              onClick={() => setPartnerTrack('center')}
+              onClick={() => {
+                setPartnerTrack('center');
+                analyticsTracker.trackAction('Track Selected: Standalone Center');
+              }}
               className={`p-5 rounded-2xl border text-left transition-all flex items-start gap-4 ${
                 partnerTrack === 'center'
                   ? 'bg-[#002D62] text-white border-[#002D62] shadow-md'
@@ -185,7 +192,13 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
             </div>
             <button
               type="button"
-              onClick={() => setShowFullMatrix((prev) => !prev)}
+              onClick={() => {
+                setShowFullMatrix((prev) => {
+                  const next = !prev;
+                  if (next) analyticsTracker.trackAction('Expanded 18-Point SIP Matrix');
+                  return next;
+                });
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-black text-[#002D62] hover:text-[#D4AF37] transition-colors self-start sm:self-center"
             >
               {showFullMatrix ? (

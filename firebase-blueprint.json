@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "PartnerLead": {
+      "title": "PartnerLead",
+      "description": "Franchise partner inquiry submitted from Hero Form, Territory Check Modal, or direct inquiry triggers.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Associated anonymous visitor session ID",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of prospective partner",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "description": "Target city or district",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit Indian WhatsApp mobile number",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{10}$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Prospective partner category",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "source": {
+          "type": "string",
+          "description": "Submission entry point on the landing page",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "description": "Admin follow-up stage",
+          "enum": ["new", "contacted", "qualified", "onboarded", "archived"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal admin follow-up notes",
+          "maxLength": 500
+        },
+        "language": {
+          "type": "string",
+          "description": "Active UI language when submitted",
+          "enum": ["en", "hi", "mr", "gu"]
+        },
+        "maxScrollDepth": {
+          "type": "integer",
+          "description": "Maximum scroll depth percentage reached prior to submission (0-100)"
+        },
+        "sectionsViewed": {
+          "type": "array",
+          "description": "Section identifiers viewed prior to submission (max 15)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": [
+        "sessionId",
+        "name",
+        "city",
+        "phone",
+        "role",
+        "source",
+        "status",
+        "language",
+        "maxScrollDepth",
+        "sectionsViewed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitorSession": {
+      "title": "VisitorSession",
+      "description": "Privacy-safe anonymous session analytics tracking scroll depth, viewed sections, actions, and device profile.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Client session identifier",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "Detected viewport device form factor",
+          "enum": ["mobile", "desktop"]
+        },
+        "viewportWidth": {
+          "type": "integer",
+          "description": "Initial browser viewport width in pixels"
+        },
+        "language": {
+          "type": "string",
+          "description": "Selected page language code",
+          "enum": ["en", "hi", "mr", "gu"]
+        },
+        "referrer": {
+          "type": "string",
+          "description": "Sanitized referrer hostname or Direct",
+          "maxLength": 200
+        },
+        "maxScrollDepth": {
+          "type": "integer",
+          "description": "Maximum page scroll percentage reached (0-100)"
+        },
+        "sectionsViewed": {
+          "type": "array",
+          "description": "Unique section IDs viewed by the visitor (max 15)"
+        },
+        "actions": {
+          "type": "array",
+          "description": "Key interactive events performed during session (max 25)"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Total active engagement duration in seconds"
+        },
+        "leadSubmitted": {
+          "type": "boolean",
+          "description": "Whether this session converted into a submitted lead"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-activity timestamp"
+        }
+      },
+      "required": [
+        "sessionId",
+        "deviceType",
+        "viewportWidth",
+        "language",
+        "referrer",
+        "maxScrollDepth",
+        "sectionsViewed",
+        "actions",
+        "durationSeconds",
+        "leadSubmitted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account permitted to access analytics and partner leads.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/PartnerLead" },
+      "description": "PII-protected franchise partner inquiries readable and editable exclusively by verified admins."
+    },
+    "/visitor_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VisitorSession" },
+      "description": "Anonymous visitor journey metrics (scroll depth, sections viewed, clicks) readable exclusively by verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlisted admin accounts readable by self or existing admins."
+    }
+  }
+}

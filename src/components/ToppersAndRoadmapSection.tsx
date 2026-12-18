@@ -8,6 +8,7 @@ import {
 } from '../constants/franchiseData';
 import { IndiaNetworkMap } from './IndiaNetworkMap';
 import partnerReceptionImg from '../assets/images/partner_reception_clean_1797582558292.jpg';
+import { analyticsTracker } from '../lib/analyticsTracker';
 
 interface ToppersAndRoadmapSectionProps {
   onPartnerInquire: (context: string) => void;
@@ -42,6 +43,7 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
                 onClick={() => {
                   setResultTab('neet');
                   setShowAllResults(false);
+                  analyticsTracker.trackAction('Viewed NEET-UG Toppers');
                 }}
                 className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-xs font-black transition-colors whitespace-nowrap ${
                   resultTab === 'neet'
@@ -55,6 +57,7 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
                 onClick={() => {
                   setResultTab('jee');
                   setShowAllResults(false);
+                  analyticsTracker.trackAction('Viewed JEE Achievers');
                 }}
                 className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-xs font-black transition-colors whitespace-nowrap ${
                   resultTab === 'jee'

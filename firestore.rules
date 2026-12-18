@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'eduquantumkota@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['en', 'hi', 'mr', 'gu'];
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'sessionId', 'name', 'city', 'phone', 'role',
+          'source', 'status', 'language', 'maxScrollDepth',
+          'sectionsViewed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'name', 'city', 'phone', 'role',
+          'source', 'status', 'notes', 'language', 'maxScrollDepth',
+          'sectionsViewed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sessionId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 120
+        && data.phone is string && data.phone.matches('^[0-9]{10}$')
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 80
+        && data.source is string && data.source.size() >= 2 && data.source.size() <= 100
+        && data.status in ['new', 'contacted', 'qualified', 'onboarded', 'archived']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && isValidLanguage(data.language)
+        && data.maxScrollDepth is int && data.maxScrollDepth >= 0 && data.maxScrollDepth <= 100
+        && data.sectionsViewed is list && data.sectionsViewed.size() <= 15
+        && (data.sectionsViewed.size() == 0 || (data.sectionsViewed[0] is string && data.sectionsViewed[0].size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+          'sessionId', 'deviceType', 'viewportWidth', 'language',
+          'referrer', 'maxScrollDepth', 'sectionsViewed', 'actions',
+          'durationSeconds', 'leadSubmitted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'deviceType', 'viewportWidth', 'language',
+          'referrer', 'maxScrollDepth', 'sectionsViewed', 'actions',
+          'durationSeconds', 'leadSubmitted', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sessionId)
+        && data.deviceType in ['mobile', 'desktop']
+        && data.viewportWidth is int && data.viewportWidth >= 200 && data.viewportWidth <= 8000
+        && isValidLanguage(data.language)
+        && data.referrer is string && data.referrer.size() <= 200
+        && data.maxScrollDepth is int && data.maxScrollDepth >= 0 && data.maxScrollDepth <= 100
+        && data.sectionsViewed is list && data.sectionsViewed.size() <= 15
+        && (data.sectionsViewed.size() == 0 || (data.sectionsViewed[0] is string && data.sectionsViewed[0].size() <= 40))
+        && data.actions is list && data.actions.size() <= 25
+        && (data.actions.size() == 0 || (data.actions[0] is string && data.actions[0].size() <= 100))
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.leadSubmitted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'addedAt'])
+        && data.uid == adminUid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.addedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Startup connectivity verification
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // PII-Protected Franchise Partner Leads
+    match /leads/{leadId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().sessionId == existing().sessionId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    // Anonymous Visitor Telemetry Sessions
+    match /visitor_sessions/{sessionId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(sessionId)
+        && isValidSession(incoming())
+        && incoming().sessionId == sessionId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isValidSession(incoming())
+        && incoming().sessionId == existing().sessionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().maxScrollDepth >= existing().maxScrollDepth
+        && incoming().durationSeconds >= existing().durationSeconds
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'language', 'maxScrollDepth', 'sectionsViewed', 'actions',
+          'durationSeconds', 'leadSubmitted', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    // Admin Allowlist Directory
+    match /admins/{adminUid} {
+      allow get: if isVerifiedEmail() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().addedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().addedAt == existing().addedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

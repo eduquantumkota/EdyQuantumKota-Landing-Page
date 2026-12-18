@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Users, Wallet, ArrowRight, BarChart3 } from 'lucide-react';
 import { UNIT_ECONOMICS } from '../constants/franchiseData';
+import { analyticsTracker } from '../lib/analyticsTracker';
 
 const SCENARIO_PRESETS = [
   { id: 'y1', label: 'Year 1 Launch', sub: '80 Students · ₹45k', students: 80, fee: 45000 },
@@ -122,6 +123,7 @@ export const ProfitEstimator: React.FC = () => {
                     onClick={() => {
                       setStudents(preset.students);
                       setFee(preset.fee);
+                      analyticsTracker.trackAction(`ROI Preset: ${preset.label}`);
                     }}
                     className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
                       isActive
@@ -251,14 +253,15 @@ export const ProfitEstimator: React.FC = () => {
 
               <div className="pt-2">
                 <button
-                  onClick={() =>
+                  onClick={() => {
+                    analyticsTracker.trackAction(`ROI Sheet Request (${students} Std)`);
                     window.open(
                       `https://wa.me/919351099947?text=${encodeURIComponent(
                         `Hi G.G. Sir, I projected ROI for ${students} students at ₹${fee.toLocaleString('en-IN')} avg fee. Please share the detailed 2026-27 Business Plan & Association Fee.`
                       )}`,
                       '_blank'
-                    )
-                  }
+                    );
+                  }}
                   className="w-full py-4 bg-[#D4AF37] text-[#002D62] rounded-xl font-black shadow-lg hover:bg-amber-400 transition-colors flex items-center justify-center gap-2.5 group whitespace-nowrap"
                 >
                   Get Detailed Financial Sheet <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />

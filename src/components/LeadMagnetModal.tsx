@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, ShieldCheck, ArrowRight, CheckCircle2, Download } from 'lucide-react';
+import { analyticsTracker } from '../lib/analyticsTracker';
 
 interface LeadMagnetModalProps {
   onClose: () => void;
@@ -18,6 +19,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
   const isValid = isPhoneValid && name.trim().length >= 2 && city.trim().length >= 2;
 
   const triggerPdfDownload = async () => {
+    analyticsTracker.trackAction('Downloaded Proposal PDF');
     const filename = 'EduQuantum_Kota_Franchise_Proposal_2026_27.pdf';
     try {
       const response = await fetch(downloadUrl);
@@ -46,6 +48,14 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
     if (!isValid) return;
 
     setSubmitted(true);
+    void analyticsTracker.submitPartnerLead({
+      name,
+      city,
+      phone,
+      role: 'Territory Exclusivity Check',
+      source: 'Exit-Intent Territory Modal',
+    });
+
     if (includePdf) {
       triggerPdfDownload();
     }

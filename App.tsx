@@ -21,7 +21,8 @@ import {
   Clock,
   Check,
   Minus,
-  CheckCircle2
+  CheckCircle2,
+  Lock
 } from 'lucide-react';
 
 import { FacultyList } from './src/components/FacultyList';
@@ -49,6 +50,8 @@ import { SocialProofToast } from './src/components/SocialProofToast';
 import { LeadMagnetModal } from './src/components/LeadMagnetModal';
 import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
 import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
+import { analyticsTracker } from './src/lib/analyticsTracker';
+import { AdminDashboardModal } from './src/components/AdminDashboardModal';
 
 const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
@@ -216,6 +219,13 @@ const App: React.FC = () => {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showLeadModal, setShowLeadModal] = useState(false);
+  const [showAdminModal, setShowAdminModal] = useState(false);
+
+  useEffect(() => {
+    const cleanup = analyticsTracker.init(currentLang);
+    return cleanup;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const handleMouseLeave = (e: MouseEvent) => {
@@ -308,12 +318,14 @@ const App: React.FC = () => {
   }, [formData]);
 
   const openWhatsApp = useCallback((msg: string) => {
+    analyticsTracker.trackAction('Clicked WhatsApp Inquiry');
     const encodedMsg = encodeURIComponent(msg);
     window.open(`https://wa.me/${WHATSAPP_RAW}?text=${encodedMsg}`, '_blank');
   }, []);
 
   const handleDownloadProposal = useCallback(async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
+    analyticsTracker.trackAction('Downloaded Proposal PDF');
     const filename = 'EduQuantum_Kota_Franchise_Proposal_2026_27.pdf';
     try {
       const response = await fetch(PROPOSAL_PDF_URL);
@@ -340,6 +352,7 @@ const App: React.FC = () => {
   const changeLang = useCallback((code: string) => {
     localStorage.setItem('preferredLang', code);
     setCurrentLang(code);
+    analyticsTracker.setLanguage(code);
   }, []);
 
   const nextSlide = useCallback(() => {
@@ -361,6 +374,13 @@ const App: React.FC = () => {
       setTouched({ name: true, city: true, phone: true });
       return;
     }
+    void analyticsTracker.submitPartnerLead({
+      name: formData.name,
+      city: formData.city,
+      phone: formData.phone,
+      role: formData.role,
+      source: 'Hero Enquiry Form',
+    });
     const text = `*New 2026–27 Franchise Inquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} 2026–27 SIP details and association fee.`;
     openWhatsApp(text);
   };
@@ -685,7 +705,7 @@ const App: React.FC = () => {
       </section>
 
       {/* Comparative Operational Analysis: Solo Venture vs. EduQuantum Franchise (PDF Page 3) */}
-      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200">
+      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200" id="solo_vs_franchise">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="grid lg:grid-cols-12 gap-8 items-center mb-10 md:mb-12">
             <div className="lg:col-span-6 text-center lg:text-left">
@@ -811,7 +831,7 @@ const App: React.FC = () => {
       />
 
       {/* Partner Success Stories Carousel */}
-      <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200">
+      <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200" id="stories">
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="text-center mb-14">
             <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
@@ -905,7 +925,7 @@ const App: React.FC = () => {
       </section>
 
       {/* Founder Profile (17+ Years, Zero IIT Guwahati Mentions) */}
-      <section className="py-16 md:py-24 bg-[#002D62] text-white overflow-hidden">
+      <section className="py-16 md:py-24 bg-[#002D62] text-white overflow-hidden" id="founder">
         <div className="container mx-auto px-4 max-w-6xl flex flex-col lg:flex-row items-center gap-10 md:gap-20">
           <div className="lg:w-5/12 relative w-full max-w-md mx-auto lg:max-w-none">
             <img
@@ -940,7 +960,7 @@ const App: React.FC = () => {
       </section>
 
       {/* Elite Faculty Team Section */}
-      <section className="py-20 md:py-24 bg-white border-b border-slate-200">
+      <section className="py-20 md:py-24 bg-white border-b border-slate-200" id="faculty">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="text-center max-w-3xl mx-auto mb-14">
             <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
@@ -957,7 +977,7 @@ const App: React.FC = () => {
       </section>
 
       {/* Campus Experience Gallery */}
-      <section className="py-20 bg-slate-50 border-b border-slate-200">
+      <section className="py-20 bg-slate-50 border-b border-slate-200" id="gallery">
         <div className="container mx-auto px-4 max-w-6xl text-center">
           <div className="mb-12">
             <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-3">
@@ -1072,10 +1092,17 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="text-center">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500 text-center sm:text-left">
               © 2026 {LEGAL_ENTITY_NAME}. {t.footer_copyright}
             </p>
+            <button
+              type="button"
+              onClick={() => setShowAdminModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-[#D4AF37] border border-white/10 text-xs font-bold transition-colors shrink-0"
+            >
+              <Lock size={13} /> Admin Login
+            </button>
           </div>
         </div>
       </footer>
@@ -1125,6 +1152,11 @@ const App: React.FC = () => {
           />
         )}
       </AnimatePresence>
+
+      <AdminDashboardModal
+        isOpen={showAdminModal}
+        onClose={() => setShowAdminModal(false)}
+      />
 
       <style>{`
         .hide-scroll::-webkit-scrollbar { display: none; }
