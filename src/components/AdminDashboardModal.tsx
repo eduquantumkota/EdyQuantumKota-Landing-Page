@@ -16,6 +16,7 @@ import {
   updateDoc,
   setDoc,
   deleteDoc,
+  writeBatch,
   serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
@@ -227,6 +228,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [leadTypeFilter, setLeadTypeFilter] = useState<'all' | 'franchise' | 'non_franchise'>('all');
   const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
+  const [confirmDeleteLeadId, setConfirmDeleteLeadId] = useState<string | null>(null);
+  const [confirmClearLeads, setConfirmClearLeads] = useState(false);
+  const [confirmClearSessions, setConfirmClearSessions] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [cleanupMsg, setCleanupMsg] = useState<string | null>(null);
 
   const [newAdminUid, setNewAdminUid] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
@@ -372,6 +378,61 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       setEditingNotesId(null);
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  };
+
+  const handleDeleteLead = async (leadId: string) => {
+    const path = `leads/${leadId}`;
+    setCleanupMsg(null);
+    try {
+      await deleteDoc(doc(db, 'leads', leadId));
+      setLeads((prev) => prev.filter((l) => l.id !== leadId));
+      setConfirmDeleteLeadId(null);
+      setCleanupMsg('Lead permanently deleted.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  };
+
+  const handleClearAllLeads = async () => {
+    if (leads.length === 0 || isClearing) return;
+    setIsClearing(true);
+    setCleanupMsg(null);
+    try {
+      const batch = writeBatch(db);
+      for (const lead of leads) {
+        batch.delete(doc(db, 'leads', lead.id));
+      }
+      await batch.commit();
+      const count = leads.length;
+      setLeads([]);
+      setConfirmClearLeads(false);
+      setCleanupMsg(`Cleared ${count} test lead${count === 1 ? '' : 's'} from dashboard.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'leads');
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+  const handleClearAllSessions = async () => {
+    if (sessions.length === 0 || isClearing) return;
+    setIsClearing(true);
+    setCleanupMsg(null);
+    try {
+      const batch = writeBatch(db);
+      for (const s of sessions) {
+        batch.delete(doc(db, 'visitor_sessions', s.id));
+      }
+      await batch.commit();
+      const count = sessions.length;
+      setSessions([]);
+      setConfirmClearSessions(false);
+      setCleanupMsg(`Cleared ${count} test visitor session${count === 1 ? '' : 's'}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'visitor_sessions');
+    } finally {
+      setIsClearing(false);
     }
   };
 
@@ -839,8 +900,60 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     >
                       <Download size={14} /> Export CSV
                     </button>
+
+                    {leads.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmClearLeads((v) => !v);
+                          setCleanupMsg(null);
+                        }}
+                        className="px-4 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-black inline-flex items-center gap-1.5 hover:bg-red-100"
+                      >
+                        <Trash2 size={14} /> Clear All Leads
+                      </button>
+                    )}
                   </div>
                 </div>
+
+                {cleanupMsg && (
+                  <div className="mx-5 sm:mx-6 mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between gap-2">
+                    <span>{cleanupMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCleanupMsg(null)}
+                      className="text-emerald-700 hover:text-emerald-900"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+
+                {confirmClearLeads && leads.length > 0 && (
+                  <div className="mx-5 sm:mx-6 mt-4 p-4 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs font-bold text-red-800">
+                      Permanently delete all <strong>{leads.length}</strong> lead{leads.length === 1 ? '' : 's'}? Export CSV first if you want a backup.
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearLeads(false)}
+                        disabled={isClearing}
+                        className="px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleClearAllLeads()}
+                        disabled={isClearing}
+                        className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-black disabled:opacity-60"
+                      >
+                        {isClearing ? 'Deleting...' : 'Yes, Delete All'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {filteredLeads.length === 0 ? (
                   <div className="p-12 text-center text-sm text-slate-500 font-semibold">
@@ -911,6 +1024,34 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               <option value="onboarded">Onboarded</option>
                               <option value="archived">Archived</option>
                             </select>
+                            {confirmDeleteLeadId === lead.id ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteLead(lead.id)}
+                                  className="px-2.5 py-1.5 bg-red-600 text-white rounded-lg text-xs font-black hover:bg-red-700"
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteLeadId(null)}
+                                  className="px-2 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteLeadId(lead.id)}
+                                aria-label="Delete lead"
+                                title="Delete lead"
+                                className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -982,14 +1123,67 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {/* TAB 3: VISITOR JOURNEYS */}
             {activeTab === 'sessions' && (
               <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-5 sm:p-6 border-b border-slate-200">
-                  <h3 className="text-xl font-black text-[#002D62]">
-                    Visitor Activity & Scroll Depth Log ({sessions.length})
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Real-time log of each visitor’s device, scroll percentage, viewed sections, and specific buttons clicked.
-                  </p>
+                <div className="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-black text-[#002D62]">
+                      Visitor Activity & Scroll Depth Log ({sessions.length})
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Real-time log of each visitor’s device, scroll percentage, viewed sections, and specific buttons clicked.
+                    </p>
+                  </div>
+                  {sessions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmClearSessions((v) => !v);
+                        setCleanupMsg(null);
+                      }}
+                      className="px-4 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-black inline-flex items-center gap-1.5 hover:bg-red-100 self-start sm:self-auto"
+                    >
+                      <Trash2 size={14} /> Clear Test Sessions
+                    </button>
+                  )}
                 </div>
+
+                {cleanupMsg && (
+                  <div className="mx-5 sm:mx-6 mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between gap-2">
+                    <span>{cleanupMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCleanupMsg(null)}
+                      className="text-emerald-700 hover:text-emerald-900"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+
+                {confirmClearSessions && sessions.length > 0 && (
+                  <div className="mx-5 sm:mx-6 mt-4 p-4 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs font-bold text-red-800">
+                      Permanently delete all <strong>{sessions.length}</strong> recorded visitor session{sessions.length === 1 ? '' : 's'}? Your analytics will reset to 0.
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearSessions(false)}
+                        disabled={isClearing}
+                        className="px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleClearAllSessions()}
+                        disabled={isClearing}
+                        className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-black disabled:opacity-60"
+                      >
+                        {isClearing ? 'Clearing...' : 'Yes, Reset Sessions'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {sessions.length === 0 ? (
                   <div className="p-12 text-center text-sm text-slate-500 font-semibold">
