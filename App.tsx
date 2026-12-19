@@ -56,6 +56,7 @@ import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
 import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
 import { analyticsTracker } from './src/lib/analyticsTracker';
 import { AdminDashboardModal } from './src/components/AdminDashboardModal';
+import { FranchiseAssistantPopup } from './src/components/FranchiseAssistantPopup';
 import { sendEnquiryAndOpenWhatsApp } from './src/utils/whatsappConversion';
 
 const SHOW_RESULT_CLAIMS = false;
@@ -76,11 +77,11 @@ const getActiveRoute = (): AppRoute => {
 const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
     nav_announcement: "India's Most Result-Oriented Academic System",
-    nav_estd: "ESTD 2012 · Session 2026–27",
+    nav_estd: "ESTD 2012 · Session 2027–28",
     nav_apply: "Apply Now",
     nav_download: "Download Proposal",
-    hero_badge: "Franchise Proposal · Academic Session 2026–27",
-    hero_slot_notice: "Territory Allotment Open for Academic Session 2026–27",
+    hero_badge: "Franchise Proposal · Academic Session 2027–28",
+    hero_slot_notice: "Territory Allotment Open for Academic Session 2027–28",
     hero_title_p1: "Launch Your ",
     hero_title_p2: " Center",
     hero_desc: "Bring Kota's 14-year academic powerhouse to your city. Empower NEET, IIT-JEE & Foundation students with turnkey study modules, CBT testing, and centralized faculty support led by G.G. Sir.",
@@ -98,8 +99,8 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     form_role_investor: "Investor",
     form_role_teacher: "Senior Teacher / Educator",
     form_submit: "Get Partnership Kit",
-    cta_download_kit: "Download 2026–27 Proposal",
-    urgency_bar: "Academic Session 2026–27 · City Exclusivity & Center Onboarding Open",
+    cta_download_kit: "Download 2027–28 Proposal",
+    urgency_bar: "Academic Session 2027–28 · City Exclusivity & Center Onboarding Open",
     comp_title: "Solo Venture vs. EduQuantum Franchise",
     comp_subtitle: "Comparative operational analysis across 6 critical business pillars.",
     comp_trad_title: "Independent (Solo) Center",
@@ -120,7 +121,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_quote: "Empowering Global Minds for India's Premier Institutes — Kota's Academic Legacy in Your City.",
     footer_visit: "Registered & Corporate Office",
     footer_connect: "Connect Online",
-    footer_copyright: "ALL RIGHTS RESERVED. FRANCHISE PROPOSAL ACADEMIC SESSION 2026–27.",
+    footer_copyright: "ALL RIGHTS RESERVED. FRANCHISE PROPOSAL ACADEMIC SESSION 2027–28.",
     cta_floating: "Speak with Head Office",
     cta_call: "Call Now",
     exp_text: "Years",
@@ -141,11 +142,11 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
   },
   hi: {
     nav_announcement: "भारत का सबसे परिणाम-केंद्रित अकादमिक सिस्टम",
-    nav_estd: "2012 से स्थापित · सत्र 2026–27",
+    nav_estd: "2012 से स्थापित · सत्र 2027–28",
     nav_apply: "अभी आवेदन करें",
     nav_download: "प्रस्ताव डाउनलोड करें",
-    hero_badge: "फ्रैंचाइज़ी प्रस्ताव · शैक्षणिक सत्र 2026–27",
-    hero_slot_notice: "शैक्षणिक सत्र 2026–27 के लिए टेरिटरी आवंटन शुरू",
+    hero_badge: "फ्रैंचाइज़ी प्रस्ताव · शैक्षणिक सत्र 2027–28",
+    hero_slot_notice: "शैक्षणिक सत्र 2027–28 के लिए टेरिटरी आवंटन शुरू",
     hero_title_p1: "अपना ",
     hero_title_p2: " सेंटर शुरू करें",
     hero_desc: "कोटा के 14 वर्षों के विश्वसनीय अकादमिक सिस्टम को अपने शहर में लाएं। जी.जी. सर के मार्गदर्शन में स्टडी मॉड्यूल, CBT टेस्टिंग और फैकल्टी सपोर्ट के साथ NEET, IIT-JEE और फाउंडेशन बैच चलाएं।",
@@ -163,8 +164,8 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     form_role_investor: "निवेशक",
     form_role_teacher: "वरिष्ठ शिक्षक",
     form_submit: "पार्टनरशिप किट प्राप्त करें",
-    cta_download_kit: "2026–27 प्रस्ताव डाउनलोड करें",
-    urgency_bar: "शैक्षणिक सत्र 2026–27 · सिटी एक्सक्लूसिविटी और सेंटर ऑनबोर्डिंग शुरू",
+    cta_download_kit: "2027–28 प्रस्ताव डाउनलोड करें",
+    urgency_bar: "शैक्षणिक सत्र 2027–28 · सिटी एक्सक्लूसिविटी और सेंटर ऑनबोर्डिंग शुरू",
     comp_title: "अकेला कोचिंग केंद्र बनाम एडुकवांटम फ्रैंचाइज़ी",
     comp_subtitle: "6 प्रमुख परिचालन स्तंभों पर तुलनात्मक विश्लेषण।",
     comp_trad_title: "स्वतंत्र (सोलो) कोचिंग केंद्र",
@@ -185,7 +186,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_quote: "भारत के प्रमुख संस्थानों के लिए ग्लोबल माइंड्स तैयार करना — कोटा की अकादमिक विरासत अब आपके शहर में।",
     footer_visit: "पंजीकृत और कॉर्पोरेट कार्यालय",
     footer_connect: "ऑनलाइन जुड़ें",
-    footer_copyright: "सर्वाधिकार सुरक्षित। फ्रैंचाइज़ी प्रस्ताव शैक्षणिक सत्र 2026–27।",
+    footer_copyright: "सर्वाधिकार सुरक्षित। फ्रैंचाइज़ी प्रस्ताव शैक्षणिक सत्र 2027–28।",
     cta_floating: "हेड ऑफिस से बात करें",
     cta_call: "अभी कॉल करें",
     exp_text: "वर्ष",
@@ -206,11 +207,11 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
   },
   mr: {
     nav_announcement: "भारतातील सर्वात निकाल-केंद्रित शैक्षणिक प्रणाली",
-    nav_estd: "२०१२ पासून स्थापित · सत्र २०२६–२७",
+    nav_estd: "२०१२ पासून स्थापित · सत्र २०२७–२८",
     nav_apply: "आता अर्ज करा",
     nav_download: "प्रस्ताव डाउनलोड करा",
-    hero_badge: "फ्रँचायझी प्रस्ताव · शैक्षणिक सत्र २०२६–२७",
-    hero_slot_notice: "शैक्षणिक सत्र २०२६–२७ साठी शहर भागीदारी वाटप सुरू",
+    hero_badge: "फ्रँचायझी प्रस्ताव · शैक्षणिक सत्र २०२७–२८",
+    hero_slot_notice: "शैक्षणिक सत्र २०२७–२८ साठी शहर भागीदारी वाटप सुरू",
     hero_title_p1: "तुमचे ",
     hero_title_p2: " केंद्र सुरू करा",
     hero_desc: "कोटाची १४ वर्षांची विश्वासार्ह शैक्षणिक प्रणाली तुमच्या शहरात आणा. जी.जी. सरांच्या मार्गदर्शनाखाली अभ्यास साहित्य, संगणकीय चाचण्या आणि प्राध्यापक सहकार्यासह NEET, IIT-JEE आणि फाउंडेशन वर्ग चालवा.",
@@ -228,8 +229,8 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     form_role_investor: "गुंतवणूकदार",
     form_role_teacher: "वरिष्ठ शिक्षक / प्राध्यापक",
     form_submit: "पार्टनरशिप किट मिळवा",
-    cta_download_kit: "२०२६–२७ प्रस्ताव डाउनलोड करा",
-    urgency_bar: "शैक्षणिक सत्र २०२६–२७ · शहर भागीदारी नोंदणी सुरू",
+    cta_download_kit: "२०२७–२८ प्रस्ताव डाउनलोड करा",
+    urgency_bar: "शैक्षणिक सत्र २०२७–२८ · शहर भागीदारी नोंदणी सुरू",
     comp_title: "स्वतंत्र केंद्र विरुद्ध एडुक्वांटम फ्रँचायझी",
     comp_subtitle: "६ प्रमुख कार्यप्रणाली स्तंभांवरील तुलनात्मक विश्लेषण.",
     comp_trad_title: "स्वतंत्र (एकल) कोचिंग केंद्र",
@@ -250,7 +251,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_quote: "भारताच्या आघाडीच्या संस्थांसाठी सक्षम विद्यार्थी घडवणे — कोटाचा शैक्षणिक वारसा आता तुमच्या शहरात.",
     footer_visit: "नोंदणीकृत आणि मुख्य कार्यालय",
     footer_connect: "ऑनलाइन संपर्क",
-    footer_copyright: "सर्व हक्क राखीव. फ्रँचायझी प्रस्ताव शैक्षणिक सत्र २०२६–२७.",
+    footer_copyright: "सर्व हक्क राखीव. फ्रँचायझी प्रस्ताव शैक्षणिक सत्र २०२७–२८.",
     cta_floating: "मुख्य कार्यालयाशी बोला",
     cta_call: "आता कॉल करा",
     exp_text: "वर्षे",
@@ -271,11 +272,11 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
   },
   gu: {
     nav_announcement: "ભારતની સૌથી પરિણામ-કેન્દ્રિત શૈક્ષણિક પ્રણાલી",
-    nav_estd: "૨૦૧૨ થી સ્થાપિત · સત્ર ૨૦૨૬–૨૭",
+    nav_estd: "૨૦૧૨ થી સ્થાપિત · સત્ર ૨૦૨૭–૨૮",
     nav_apply: "હમણાં અરજી કરો",
     nav_download: "પ્રસ્તાવ ડાઉનલોડ કરો",
-    hero_badge: "ફ્રેન્ચાઇઝી પ્રસ્તાવ · શૈક્ષણિક સત્ર ૨૦૨૬–૨૭",
-    hero_slot_notice: "શૈક્ષણિક સત્ર ૨૦૨૬–૨૭ માટે શહેર ભાગીદારી ફાળવણી શરૂ",
+    hero_badge: "ફ્રેન્ચાઇઝી પ્રસ્તાવ · શૈક્ષણિક સત્ર ૨૦૨૭–૨૮",
+    hero_slot_notice: "શૈક્ષણિક સત્ર ૨૦૨૭–૨૮ માટે શહેર ભાગીદારી ફાળવણી શરૂ",
     hero_title_p1: "તમારું ",
     hero_title_p2: " સેન્ટર શરૂ કરો",
     hero_desc: "કોટાની ૧૪ વર્ષની વિશ્વસનીય શૈક્ષણિક પ્રણાલીને તમારા શહેરમાં લાવો. જી.જી. સરના માર્ગદર્શન હેઠળ અભ્યાસ સામગ્રી, કોમ્પ્યુટર આધારિત ટેસ્ટિંગ અને ફેકલ્ટી સપોર્ટ સાથે NEET, IIT-JEE અને ફાઉન્ડેશન બેચ ચલાવો.",
@@ -293,8 +294,8 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     form_role_investor: "રોકાણકાર",
     form_role_teacher: "વરિષ્ઠ શિક્ષક / પ્રાધ્યાપક",
     form_submit: "પાર્ટનરશિપ કીટ મેળવો",
-    cta_download_kit: "૨૦૨૬–૨૭ પ્રસ્તાવ ડાઉનલોડ કરો",
-    urgency_bar: "શૈક્ષણિક સત્ર ૨૦૨૬–૨૭ · શહેર ભાગીદારી નોંધણી શરૂ",
+    cta_download_kit: "૨૦૨૭–૨૮ પ્રસ્તાવ ડાઉનલોડ કરો",
+    urgency_bar: "શૈક્ષણિક સત્ર ૨૦૨૭–૨૮ · શહેર ભાગીદારી નોંધણી શરૂ",
     comp_title: "સ્વતંત્ર સંસ્થા વિરુદ્ધ એડ્યુક્વાન્ટમ ફ્રેન્ચાઇઝી",
     comp_subtitle: "૬ મહત્વપૂર્ણ વ્યાવસાયિક આધારસ્તંભો પર તુલનાત્મક વિશ્લેષણ.",
     comp_trad_title: "સ્વતંત્ર (એકલ) કોચિંગ સેન્ટર",
@@ -315,7 +316,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_quote: "ભારતની અગ્રણી સંસ્થાઓ માટે તેજસ્વી વિદ્યાર્થીઓનું ઘડતર — કોટાનો શૈક્ષણિક વારસો હવે તમારા શહેરમાં.",
     footer_visit: "નોંધાયેલ અને મુખ્ય કાર્યાલય",
     footer_connect: "ઓનલાઈન જોડાઓ",
-    footer_copyright: "સર્વ હક અનામત. ફ્રેન્ચાઇઝી પ્રસ્તાવ શૈક્ષણિક સત્ર ૨૦૨૬–૨૭.",
+    footer_copyright: "સર્વ હક અનામત. ફ્રેન્ચાઇઝી પ્રસ્તાવ શૈક્ષણિક સત્ર ૨૦૨૭–૨૮.",
     cta_floating: "મુખ્ય કાર્યાલય સાથે વાત કરો",
     cta_call: "હમણાં કૉલ કરો",
     exp_text: "વર્ષ",
@@ -353,6 +354,7 @@ const App: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
 
   useEffect(() => {
     const onPopState = () => setActiveRoute(getActiveRoute());
@@ -367,15 +369,32 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (activeRoute !== 'home' || showAdminModal) return;
+    if (typeof window === 'undefined') return;
+    if (sessionStorage.getItem('eq_assistant_shown_2026')) return;
+    const timer = window.setTimeout(() => {
+      setShowAssistant(true);
+      sessionStorage.setItem('eq_assistant_shown_2026', 'true');
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [activeRoute, showAdminModal]);
+
+  useEffect(() => {
     const handleMouseLeave = (e: MouseEvent) => {
-      if (e.clientY <= 0 && !localStorage.getItem('modalShown2026')) {
+      if (
+        e.clientY <= 0 &&
+        activeRoute === 'home' &&
+        !showAssistant &&
+        !showAdminModal &&
+        !localStorage.getItem('modalShown2026')
+      ) {
         setShowLeadModal(true);
         localStorage.setItem('modalShown2026', 'true');
       }
     };
     document.addEventListener('mouseleave', handleMouseLeave);
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
-  }, []);
+  }, [activeRoute, showAssistant, showAdminModal]);
 
   useEffect(() => {
     document.documentElement.lang = currentLang;
@@ -466,7 +485,7 @@ const App: React.FC = () => {
   const handleDownloadProposal = useCallback(async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     analyticsTracker.trackAction('Downloaded Proposal PDF');
-    const filename = 'EduQuantum_Kota_Franchise_Proposal_2026_27.pdf';
+    const filename = 'EduQuantum_Kota_Franchise_Proposal_2027_28.pdf';
     try {
       const response = await fetch(PROPOSAL_PDF_URL);
       if (!response.ok) throw new Error('Fetch failed');
@@ -521,7 +540,7 @@ const App: React.FC = () => {
       role: formData.role,
       source: 'Hero Enquiry Form',
     });
-    const text = `*New 2026–27 Franchise Inquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} 2026–27 SIP details and association fee.`;
+    const text = `*New 2027–28 Franchise Inquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} 2027–28 SIP details and association fee.`;
     openWhatsApp(text);
   };
 
@@ -628,7 +647,7 @@ const App: React.FC = () => {
             <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
               <a
                 href={PROPOSAL_PDF_URL}
-                download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
+                download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
                 onClick={handleDownloadProposal}
                 className="hidden sm:inline-flex items-center gap-1.5 text-[#002D62] font-black text-xs hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -636,7 +655,7 @@ const App: React.FC = () => {
               </a>
               <button
                 onClick={() =>
-                  openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want to apply for an EduQuantum Kota 2026–27 Franchise Center.`)
+                  openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want to apply for an EduQuantum Kota 2027–28 Franchise Center.`)
                 }
                 className="bg-[#002D62] text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-black text-[11px] sm:text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
               >
@@ -680,7 +699,7 @@ const App: React.FC = () => {
             <div className="flex justify-center lg:justify-start mb-9 sm:mb-12">
               <a
                 href={PROPOSAL_PDF_URL}
-                download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
+                download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
                 onClick={handleDownloadProposal}
                 className="w-full sm:w-auto px-7 sm:px-9 py-3.5 sm:py-4 bg-white/10 backdrop-blur-md text-white border border-white/25 rounded-2xl font-black text-xs sm:text-sm hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"
               >
@@ -803,7 +822,7 @@ const App: React.FC = () => {
           <div className="grid lg:grid-cols-12 gap-10 items-start mb-16">
             <div className="lg:col-span-7">
               <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
-                Academic Session 2026–27 · Courses & Offerings
+                Academic Session 2027–28 · Courses & Offerings
               </p>
               <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-6">
                 Four High-Demand Academic Tracks
@@ -1001,7 +1020,7 @@ const App: React.FC = () => {
       <SipComparisonSection
         onSelectModel={(modelName) =>
           openWhatsApp(
-            `Hi ${FOUNDER_NICKNAME}, I want detailed information & city availability for the ${modelName} (2026–27 Session).`
+            `Hi ${FOUNDER_NICKNAME}, I want detailed information & city availability for the ${modelName} (2027–28 Session).`
           )
         }
       />
@@ -1284,11 +1303,11 @@ const App: React.FC = () => {
                 <li>
                   <a
                     href={PROPOSAL_PDF_URL}
-                    download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
+                    download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
                     onClick={handleDownloadProposal}
                     className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors cursor-pointer"
                   >
-                    <BookOpen size={16} className="text-[#D4AF37]" /> 2026–27 Proposal PDF
+                    <BookOpen size={16} className="text-[#D4AF37]" /> 2027–28 Proposal PDF
                   </a>
                 </li>
                 <li>
@@ -1359,7 +1378,7 @@ const App: React.FC = () => {
         <button
           onClick={() =>
             openWhatsApp(
-              `Hi ${FOUNDER_NICKNAME}, I am interested in opening an EduQuantum Kota 2026–27 center in my city. Please share details.`
+              `Hi ${FOUNDER_NICKNAME}, I am interested in opening an EduQuantum Kota 2027–28 center in my city. Please share details.`
             )
           }
           aria-label="Chat on WhatsApp"
@@ -1383,16 +1402,16 @@ const App: React.FC = () => {
           <Phone size={15} /> {t.cta_call}
         </a>
         <button
-          onClick={() => openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want the 2026–27 Partnership Kit.`)}
+          onClick={() => openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want the 2027–28 Partnership Kit.`)}
           className="flex-1 min-w-0 bg-[#002D62] text-white px-2.5 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate"
         >
           {t.form_submit}
         </button>
         <a
           href={PROPOSAL_PDF_URL}
-          download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
+          download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
           onClick={handleDownloadProposal}
-          aria-label="Download 2026-27 PDF"
+          aria-label="Download 2027-28 PDF"
           className="bg-[#D4AF37] text-[#002D62] px-3 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download size={15} /> PDF
@@ -1411,6 +1430,14 @@ const App: React.FC = () => {
       <AdminDashboardModal
         isOpen={showAdminModal}
         onClose={() => setShowAdminModal(false)}
+      />
+
+      <FranchiseAssistantPopup
+        isOpen={showAssistant}
+        onOpen={() => setShowAssistant(true)}
+        onClose={() => setShowAssistant(false)}
+        initialLang={currentLang}
+        onLeadSubmitted={() => setShowLeadModal(false)}
       />
 
       <style>{`

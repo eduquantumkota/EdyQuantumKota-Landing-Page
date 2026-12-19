@@ -22,7 +22,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
 
   const triggerPdfDownload = async () => {
     analyticsTracker.trackAction('Downloaded Proposal PDF');
-    const filename = 'EduQuantum_Kota_Franchise_Proposal_2026_27.pdf';
+    const filename = 'EduQuantum_Kota_Franchise_Proposal_2027_28.pdf';
     try {
       const response = await fetch(downloadUrl);
       if (!response.ok) throw new Error('Fetch failed');
@@ -99,7 +99,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
               <ShieldCheck size={24} />
             </div>
             <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#002D62]/80 mb-1.5 sm:mb-2">
-              Academic Session 2026–27
+              Academic Session 2027–28
             </p>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-black leading-tight mb-2 sm:mb-4">
               Check City Exclusivity & Fee Sheet
@@ -166,7 +166,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
                       onChange={(e) => setIncludePdf(e.target.checked)}
                       className="rounded accent-[#002D62]"
                     />
-                    Also download 2026–27 Proposal PDF
+                    Also download 2027–28 Proposal PDF
                   </label>
                   <button
                     type="submit"

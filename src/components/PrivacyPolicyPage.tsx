@@ -125,14 +125,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             Privacy Policy
           </h1>
           <p className="text-sm sm:text-base text-slate-200 max-w-3xl leading-relaxed mb-6">
-            This Privacy Policy explains transparently how <strong>{LEGAL_ENTITY_NAME}</strong> (operating as <strong>{BRAND_NAME}</strong>) collects, uses, stores, protects, and shares information when you visit our franchise partner website, explore Academic Session 2026–27 materials, or submit a partnership enquiry.
+            This Privacy Policy explains transparently how <strong>{LEGAL_ENTITY_NAME}</strong> (operating as <strong>{BRAND_NAME}</strong>) collects, uses, stores, protects, and shares information when you visit our franchise partner website, explore Academic Session 2027–28 materials, or submit a partnership enquiry.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-300">
             <span className="inline-flex items-center gap-1.5">
               <Clock size={14} className="text-[#D4AF37]" /> Last Updated: {LAST_UPDATED}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <FileText size={14} className="text-[#D4AF37]" /> Effective for Academic Session 2026–27
+              <FileText size={14} className="text-[#D4AF37]" /> Effective for Academic Session 2027–28
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Mail size={14} className="text-[#D4AF37]" />{' '}
@@ -326,7 +326,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 This Privacy Policy applies to this franchise partner recruitment web application (including the main Home overview page and the dedicated Franchise Models & FAQ page) operated by <strong>{LEGAL_ENTITY_NAME}</strong>, doing business under the brand name <strong>{BRAND_NAME}</strong>, with its registered and corporate office located at <strong>District Centre - Jawahar Nagar, Kota (Rajasthan) - 324005, India</strong>.
               </p>
               <p>
-                This website is designed for school owners, coaching institute operators, senior educators, and prospective investors evaluating Academic Session 2026–27 partnerships for NEET (UG), JEE (Main + Advanced), JEE (Main), and Pre-Nurture & Career Foundation (Class 6th–12th) programs. By accessing or using this website or submitting any enquiry form, you acknowledge the practices described in this Privacy Policy.
+                This website is designed for school owners, coaching institute operators, senior educators, and prospective investors evaluating Academic Session 2027–28 partnerships for NEET (UG), JEE (Main + Advanced), JEE (Main), and Pre-Nurture & Career Foundation (Class 6th–12th) programs. By accessing or using this website or submitting any enquiry form, you acknowledge the practices described in this Privacy Policy.
               </p>
             </section>
 
@@ -349,7 +349,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <strong>Hero Enquiry Form</strong> (Home Page): Full Name, Target City / District, 10-digit WhatsApp Mobile Number, and Partner Role (School Owner, Coaching Owner, Investor, or Senior Teacher / Educator).
                 </li>
                 <li>
-                  <strong>Territory Exclusivity & Fee Sheet Modal</strong> (Exit-Intent Popup): Full Name, Target City / District, and 10-digit WhatsApp Mobile Number, plus your preference regarding downloading the 2026–27 Proposal PDF.
+                  <strong>Territory Exclusivity & Fee Sheet Modal</strong> (Exit-Intent Popup): Full Name, Target City / District, and 10-digit WhatsApp Mobile Number, plus your preference regarding downloading the 2027–28 Proposal PDF.
                 </li>
                 <li>
                   <strong>Franchise Page Enquiry Form</strong> (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">?page=franchise</code>): Full Name, Target City / District, 10-digit WhatsApp Mobile Number, Partner Role, and preferred model format (Premium Model or Advance Model).
@@ -461,7 +461,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <p>We use the information collected solely for legitimate business and operational purposes:</p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>Checking city/district territory exclusivity and eligibility for EduQuantum Kota centers or School Integrated Programs (SIP).</li>
-                <li>Sharing the requested 2026–27 Proposal PDF, Advance vs. Premium model comparisons, and city-specific fee structure privately upon request.</li>
+                <li>Sharing the requested 2027–28 Proposal PDF, Advance vs. Premium model comparisons, and city-specific fee structure privately upon request.</li>
                 <li>Following up on submitted partner enquiries via WhatsApp or phone call and maintaining internal lead status/follow-up notes within our authorized CRM dashboard.</li>
                 <li>Understanding which sections, academic tracks, and languages are most helpful to visitors so we can improve website clarity, mobile responsiveness, and user experience.</li>
                 <li>Measuring digital advertising performance and preventing spam or invalid submissions.</li>
@@ -500,7 +500,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <strong>External Links in Our Footer:</strong> Links to our main website (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">eduquantumkota.com</code>), Google Business Profile, Google Play Store E-Learning Mobile App (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">co.april2019.qtm</code>), and Instagram (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">@quantum_kota</code>). We are not responsible for the independent privacy practices of external websites or apps once you leave this page.
                 </li>
                 <li>
-                  <strong>Static Assets & CDNs:</strong> Fonts are served via Google Fonts, styling utilities via Tailwind CSS CDN, subtle visual textures, and selected brand/faculty/campus images via Google-hosted media links (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">lh3.googleusercontent.com</code>), which may log standard HTTP request metadata (such as IP address and browser user-agent) as part of normal web delivery. The 2026–27 Franchise Proposal PDF is served directly from our site as a client download.
+                  <strong>Static Assets & CDNs:</strong> Fonts are served via Google Fonts, styling utilities via Tailwind CSS CDN, subtle visual textures, and selected brand/faculty/campus images via Google-hosted media links (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">lh3.googleusercontent.com</code>), which may log standard HTTP request metadata (such as IP address and browser user-agent) as part of normal web delivery. The 2027–28 Franchise Proposal PDF is served directly from our site as a client download.
                 </li>
               </ul>
             </section>

@@ -52,7 +52,7 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
           <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-            Flexible Association Formats · Session 2026–27
+            Flexible Association Formats · Session 2027–28
           </p>
           <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
             Choose Your Center Track & Support Model

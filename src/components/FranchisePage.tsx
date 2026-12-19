@@ -42,7 +42,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How long does it take to launch a city center?',
-    a: 'Typical onboarding follows 4 screening stages (Profile Screening, Compliance, Management Interaction, MOU Signing) followed by classroom branding, hiring, and local launch seminars ahead of the 2026–27 Academic Session.'
+    a: 'Typical onboarding follows 4 screening stages (Profile Screening, Compliance, Management Interaction, MOU Signing) followed by classroom branding, hiring, and local launch seminars ahead of the 2027–28 Academic Session.'
   }
 ];
 
@@ -100,7 +100,7 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
     });
 
     const msg = encodeURIComponent(
-      `*2026–27 Franchise Page Enquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Model:* ${formData.model}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} fee structure and partnership details.`
+      `*2027–28 Franchise Page Enquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Model:* ${formData.model}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} fee structure and partnership details.`
     );
     analyticsTracker.trackAction('Clicked WhatsApp Inquiry (Franchise Page)');
     sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`);
@@ -155,7 +155,7 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
         <div className="container mx-auto px-4 max-w-7xl relative z-10 grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 text-center lg:text-left">
             <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-              <Trophy size={14} /> Academic Session 2026–27 · Franchise Desk
+              <Trophy size={14} /> Academic Session 2027–28 · Franchise Desk
             </p>
             <h1 className="text-3xl sm:text-5xl font-brand font-black leading-tight mb-5">
               Partner With <span className="text-[#D4AF37]">{BRAND_NAME}</span>

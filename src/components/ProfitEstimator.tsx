@@ -270,7 +270,7 @@ export const ProfitEstimator: React.FC = () => {
                     analyticsTracker.trackAction(`ROI Sheet Request (${students} Std)`);
                     window.open(
                       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                        `Hi G.G. Sir, I projected ROI for ${students} students at ₹${fee.toLocaleString('en-IN')} avg fee. Please share the detailed 2026-27 Business Plan & Association Fee.`
+                        `Hi G.G. Sir, I projected ROI for ${students} students at ₹${fee.toLocaleString('en-IN')} avg fee. Please share the detailed 2027-28 Business Plan & Association Fee.`
                       )}`,
                       '_blank'
                     );
