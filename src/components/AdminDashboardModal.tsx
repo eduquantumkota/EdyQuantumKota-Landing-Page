@@ -155,6 +155,54 @@ function formatDuration(sec: number): string {
   return `${m}m ${s.toString().padStart(2, '0')}s`;
 }
 
+const NON_FRANCHISE_TAGS = ['job seeker', 'student / parent', 'other query'];
+
+function isNonFranchiseRole(role?: string): boolean {
+  const lower = (role || '').toLowerCase();
+  return NON_FRANCHISE_TAGS.some((tag) => lower.startsWith(tag));
+}
+
+const STRUCTURED_KEYS = new Set([
+  'type',
+  'institute',
+  'students',
+  'other talk',
+  'timeline',
+  'budget',
+  'reason',
+]);
+
+function parseStructuredNotes(notes?: string): {
+  pairs: { label: string; value: string }[];
+  isStructured: boolean;
+} {
+  if (!notes || !notes.includes(':')) {
+    return { pairs: [], isStructured: false };
+  }
+  const chunks = notes
+    .split('|')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const pairs: { label: string; value: string }[] = [];
+  let matchedKnown = 0;
+
+  for (const chunk of chunks) {
+    const colonIdx = chunk.indexOf(':');
+    if (colonIdx > 0) {
+      const label = chunk.slice(0, colonIdx).trim();
+      const value = chunk.slice(colonIdx + 1).trim();
+      if (label && value) {
+        if (STRUCTURED_KEYS.has(label.toLowerCase())) {
+          matchedKnown += 1;
+        }
+        pairs.push({ label, value });
+      }
+    }
+  }
+
+  return { pairs, isStructured: matchedKnown >= 2 };
+}
+
 export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   isOpen,
   onClose,
@@ -176,6 +224,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | LeadStatus>('all');
+  const [leadTypeFilter, setLeadTypeFilter] = useState<'all' | 'franchise' | 'non_franchise'>('all');
   const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
 
@@ -430,15 +479,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     const q = searchTerm.trim().toLowerCase();
     return leads.filter((l) => {
       const matchesStatus = statusFilter === 'all' || l.status === statusFilter;
+      const nonFranchise = isNonFranchiseRole(l.role);
+      const matchesType =
+        leadTypeFilter === 'all' ||
+        (leadTypeFilter === 'non_franchise' && nonFranchise) ||
+        (leadTypeFilter === 'franchise' && !nonFranchise);
       const matchesQuery =
         !q ||
         l.name.toLowerCase().includes(q) ||
         l.city.toLowerCase().includes(q) ||
         l.phone.includes(q) ||
-        l.role.toLowerCase().includes(q);
-      return matchesStatus && matchesQuery;
+        l.role.toLowerCase().includes(q) ||
+        (l.notes || '').toLowerCase().includes(q);
+      return matchesStatus && matchesType && matchesQuery;
     });
-  }, [leads, searchTerm, statusFilter]);
+  }, [leads, searchTerm, statusFilter, leadTypeFilter]);
 
   const exportLeadsCsv = () => {
     const headers = [
@@ -753,6 +808,18 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     </div>
 
                     <select
+                      value={leadTypeFilter}
+                      onChange={(e) =>
+                        setLeadTypeFilter(e.target.value as 'all' | 'franchise' | 'non_franchise')
+                      }
+                      className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-[#002D62]"
+                    >
+                      <option value="all">All Types</option>
+                      <option value="franchise">Franchise Leads</option>
+                      <option value="non_franchise">Non-Franchise (Job/Other)</option>
+                    </select>
+
+                    <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as 'all' | LeadStatus)}
                       className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-[#002D62]"
@@ -781,13 +848,22 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   </div>
                 ) : (
                   <div className="divide-y divide-slate-100">
-                    {filteredLeads.map((lead) => (
+                    {filteredLeads.map((lead) => {
+                      const nonFranchise = isNonFranchiseRole(lead.role);
+                      const parsed = parseStructuredNotes(lead.notes);
+                      return (
                       <div key={lead.id} className="p-5 sm:p-6 hover:bg-slate-50/70 space-y-3">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-base font-black text-[#002D62]">{lead.name}</span>
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#D4AF37]/20 text-[#002D62]">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                  nonFranchise
+                                    ? 'bg-sky-100 text-sky-800'
+                                    : 'bg-[#D4AF37]/25 text-[#002D62]'
+                                }`}
+                              >
                                 {lead.role}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
@@ -808,7 +884,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           <div className="flex flex-wrap items-center gap-2">
                             <a
                               href={`https://wa.me/91${lead.phone}?text=${encodeURIComponent(
-                                `Hi ${lead.name}, following up on your EduQuantum Kota franchise inquiry for ${lead.city}.`
+                                `Hi ${lead.name}, following up on your EduQuantum Kota inquiry for ${lead.city}.`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -838,6 +914,23 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           </div>
                         </div>
 
+                        {/* Structured Chatbot Answers */}
+                        {parsed.isStructured && (
+                          <div className="flex flex-wrap gap-2 pt-0.5">
+                            {parsed.pairs
+                              .filter((p) => p.label.toLowerCase() !== 'type')
+                              .map((pair, idx) => (
+                                <span
+                                  key={`${pair.label}-${idx}`}
+                                  className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700"
+                                >
+                                  <span className="text-slate-500">{pair.label}:</span>{' '}
+                                  <strong className="text-[#002D62]">{pair.value}</strong>
+                                </span>
+                              ))}
+                          </div>
+                        )}
+
                         {/* Sections viewed before submit + Admin Notes */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
                           <div>
@@ -848,9 +941,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               <input
                                 type="text"
                                 value={notesDraft}
+                                maxLength={500}
                                 onChange={(e) => setNotesDraft(e.target.value)}
                                 placeholder="Add follow-up notes..."
-                                className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                                className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 min-w-[200px]"
                               />
                               <button
                                 type="button"
@@ -869,12 +963,17 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               }}
                               className="text-[#002D62] font-bold hover:text-[#D4AF37] text-left"
                             >
-                              {lead.notes ? `Notes: ${lead.notes} (Edit)` : '+ Add Follow-up Note'}
+                              {parsed.isStructured
+                                ? 'Edit Details / Follow-up Note'
+                                : lead.notes
+                                ? `Notes: ${lead.notes} (Edit)`
+                                : '+ Add Follow-up Note'}
                             </button>
                           )}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

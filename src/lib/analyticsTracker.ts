@@ -264,12 +264,14 @@ class AnalyticsTracker {
     phone: string;
     role: string;
     source: string;
+    notes?: string;
   }): Promise<void> {
     const cleanName = input.name.trim().slice(0, 120);
     const cleanCity = input.city.trim().slice(0, 120);
     const cleanPhone = input.phone.replace(/\D/g, '').slice(0, 10);
-    const cleanRole = input.role.trim().slice(0, 80) || 'Partner';
-    const cleanSource = input.source.trim().slice(0, 100) || 'Website Form';
+    const cleanRole = (input.role.trim() || 'Partner').slice(0, 80);
+    const cleanSource = (input.source.trim() || 'Website Form').slice(0, 100);
+    const cleanNotes = input.notes ? input.notes.trim().slice(0, 500) : '';
 
     if (cleanName.length < 2 || cleanCity.length < 2 || !/^\d{10}$/.test(cleanPhone)) {
       return;
@@ -282,21 +284,27 @@ class AnalyticsTracker {
     this.leadSubmitted = true;
     this.trackAction(`Lead Submitted: ${cleanSource}`);
 
+    const payload: Record<string, unknown> = {
+      sessionId: this.sessionId,
+      name: cleanName,
+      city: cleanCity,
+      phone: cleanPhone,
+      role: cleanRole.length >= 2 ? cleanRole : 'Partner',
+      source: cleanSource,
+      status: 'new',
+      language: this.language,
+      maxScrollDepth: this.maxScrollDepth,
+      sectionsViewed: sectionsArray,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    if (cleanNotes) {
+      payload.notes = cleanNotes;
+    }
+
     try {
-      await setDoc(leadRef, {
-        sessionId: this.sessionId,
-        name: cleanName,
-        city: cleanCity,
-        phone: cleanPhone,
-        role: cleanRole,
-        source: cleanSource,
-        status: 'new',
-        language: this.language,
-        maxScrollDepth: this.maxScrollDepth,
-        sectionsViewed: sectionsArray,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(leadRef, payload);
       await this.flushSync(true);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);

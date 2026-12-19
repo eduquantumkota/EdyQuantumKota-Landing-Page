@@ -1,37 +1,36 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   ArrowRight,
-  Download,
   CheckCircle2,
   MessageCircle,
-  LayoutGrid,
-  Sparkles,
-  Check,
   RotateCcw,
+  Send,
+  MapPin,
 } from 'lucide-react';
 import {
-  ASSISTANT_TOPICS,
-  ALL_TOPIC_ORDER,
-  PERSONA_OPTIONS,
-  AssistantLang,
-  AssistantTopicId,
-  PersonaOption,
+  BiText,
+  PopupLang,
+  POPUP_COPY,
+  INTENT_OPTIONS,
+  STUDENT_COUNT_OPTIONS,
+  OTHER_TALK_OPTIONS,
+  TIMELINE_OPTIONS,
+  BUDGET_OPTIONS,
+  QualificationStep,
+  IntentChoice,
+  SimpleChoice,
+  buildStructuredNotes,
 } from '../constants/assistantFlow';
-import { BRAND_NAME, PROPOSAL_PDF_URL, WHATSAPP_NUMBER } from '../constants/faculties';
+import { BRAND_NAME, WHATSAPP_NUMBER } from '../constants/faculties';
 import { analyticsTracker } from '../lib/analyticsTracker';
 import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
 
 interface ChatMessage {
   id: string;
   sender: 'bot' | 'user';
-  text?: string;
-  topicId?: AssistantTopicId;
-  showPersonas?: boolean;
-  showTopicMenu?: boolean;
-  followUpIds?: AssistantTopicId[];
-  showFormPrompt?: boolean;
+  text: BiText;
 }
 
 interface FranchiseAssistantPopupProps {
@@ -44,6 +43,27 @@ interface FranchiseAssistantPopupProps {
 
 const makeId = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
+const TOTAL_FRANCHISE_STEPS = 6;
+
+const getStepNumber = (step: QualificationStep): number => {
+  switch (step) {
+    case 'intent':
+      return 1;
+    case 'city':
+      return 2;
+    case 'students':
+      return 3;
+    case 'otherTalk':
+      return 4;
+    case 'timeline':
+      return 5;
+    case 'budget':
+      return 6;
+    default:
+      return TOTAL_FRANCHISE_STEPS;
+  }
+};
+
 export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = ({
   isOpen,
   onOpen,
@@ -51,671 +71,793 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
   initialLang = 'en',
   onLeadSubmitted,
 }) => {
-  const [lang, setLang] = useState<AssistantLang>(() =>
+  const [lang, setLang] = useState<PopupLang>(() =>
     initialLang === 'hi' ? 'hinglish' : 'en'
   );
-  const [persona, setPersona] = useState<PersonaOption | null>(null);
-  const [visitedTopics, setVisitedTopics] = useState<AssistantTopicId[]>([]);
+  const [step, setStep] = useState<QualificationStep>('intent');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isTyping, setIsTyping] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    institute: '',
-    city: '',
-    phone: '',
-  });
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [selectedIntent, setSelectedIntent] = useState<IntentChoice | null>(null);
+  const [city, setCity] = useState('');
+  const [students, setStudents] = useState('');
+  const [otherTalk, setOtherTalk] = useState('');
+  const [timeline, setTimeline] = useState('');
+  const [budget, setBudget] = useState('');
 
-  const endRef = useRef<HTMLDivElement | null>(null);
-  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Form fields
+  const [cityDraft, setCityDraft] = useState('');
+  const [cityError, setCityError] = useState('');
 
-  // Initialize welcome message whenever chat starts empty
-  const resetConversation = (targetLang: AssistantLang = lang) => {
-    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-    setPersona(null);
-    setVisitedTopics([]);
-    setShowForm(false);
-    setSubmitted(false);
+  const [name, setName] = useState('');
+  const [institute, setInstitute] = useState('');
+  const [phone, setPhone] = useState('');
+  const [reason, setReason] = useState('');
+  const [formErrors, setFormErrors] = useState<Record<string, keyof typeof POPUP_COPY | ''>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const hasBootedRef = useRef(false);
+  const typingTimerRef = useRef<number | null>(null);
+
+  const clearTypingTimer = () => {
+    if (typingTimerRef.current !== null) {
+      window.clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+  };
+
+  const resetChat = () => {
+    clearTypingTimer();
+    setStep('intent');
+    setSelectedIntent(null);
+    setCity('');
+    setCityDraft('');
+    setCityError('');
+    setStudents('');
+    setOtherTalk('');
+    setTimeline('');
+    setBudget('');
+    setName('');
+    setInstitute('');
+    setPhone('');
+    setReason('');
+    setFormErrors({});
+    setIsSubmitting(false);
     setIsTyping(false);
-    setTouched({});
     setMessages([
       {
         id: makeId(),
         sender: 'bot',
-        text:
-          targetLang === 'hinglish'
-            ? 'Namaste! Main EduQuantum Kota ka 2027–28 Franchise Guide hoon. Mere paas poore 8-page proposal PDF ki exact jaankari hai. Pehle batayein — aap kis role mein interested hain?'
-            : 'Hi! I’m your EduQuantum Kota 2027–28 Franchise Guide, trained on our complete 8-page Proposal PDF. First, which best describes you?',
-        showPersonas: true,
+        text: POPUP_COPY.greeting,
       },
     ]);
   };
 
   useEffect(() => {
-    if (messages.length === 0) {
-      resetConversation(lang);
+    if (!hasBootedRef.current) {
+      hasBootedRef.current = true;
+      setMessages([
+        {
+          id: makeId(),
+          sender: 'bot',
+          text: POPUP_COPY.greeting,
+        },
+      ]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearTypingTimer();
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-    };
-  }, []);
-
-  // Scroll smoothly to latest message or form when updated
   useEffect(() => {
     if (!isOpen) return;
-    const t = setTimeout(() => {
-      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const t = window.setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, 80);
-    return () => clearTimeout(t);
-  }, [messages, isTyping, showForm, submitted, isOpen]);
+    return () => window.clearTimeout(t);
+  }, [messages, isTyping, step, isOpen]);
 
-  const queueBotMessage = (msg: Omit<ChatMessage, 'id' | 'sender'>, delayMs = 340) => {
-    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+  const botReplyAndAdvance = (
+    botTexts: BiText[],
+    nextStep: QualificationStep,
+    delayMs = 300
+  ) => {
+    clearTypingTimer();
     setIsTyping(true);
-    typingTimerRef.current = setTimeout(() => {
+    typingTimerRef.current = window.setTimeout(() => {
       setIsTyping(false);
-      setMessages((prev) => [...prev, { ...msg, id: makeId(), sender: 'bot' }]);
+      setMessages((prev) => [
+        ...prev,
+        ...botTexts.map((text) => ({ id: makeId(), sender: 'bot' as const, text })),
+      ]);
+      setStep(nextStep);
     }, delayMs);
   };
 
-  const handleSelectPersona = (option: PersonaOption) => {
+  const handleIntentSelect = (choice: IntentChoice) => {
     if (isTyping) return;
-    setPersona(option);
-    setShowForm(false);
-    analyticsTracker.trackAction(`Assistant Persona: ${option.roleValue}`);
-    setMessages((prev) => [
-      ...prev,
-      { id: makeId(), sender: 'user', text: option.label[lang] },
-    ]);
-    queueBotMessage({
-      text: option.reply[lang],
-      showTopicMenu: true,
-    });
+    setSelectedIntent(choice);
+    analyticsTracker.trackAction(`Assistant Intent: ${choice.dashboardTag}`);
+    setMessages((prev) => [...prev, { id: makeId(), sender: 'user', text: choice.label }]);
+
+    if (choice.isFranchise) {
+      botReplyAndAdvance([choice.reply, POPUP_COPY.askCity], 'city');
+    } else {
+      botReplyAndAdvance([choice.reply], 'nonFranchiseContact');
+    }
   };
 
-  const handleSelectTopic = (topicId: AssistantTopicId) => {
+  const handleCitySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     if (isTyping) return;
-    const topic = ASSISTANT_TOPICS[topicId];
-    setShowForm(false);
-    setVisitedTopics((prev) => (prev.includes(topicId) ? prev : [...prev, topicId]));
-    analyticsTracker.trackAction(`Assistant Topic: ${topic.id}`);
+    const cleaned = cityDraft.trim();
+    if (cleaned.length < 2) {
+      setCityError('cityError');
+      return;
+    }
+    setCityError('');
+    setCity(cleaned);
+    analyticsTracker.trackAction('Assistant Entered City');
     setMessages((prev) => [
       ...prev,
-      { id: makeId(), sender: 'user', text: topic.questionBubble[lang] },
+      { id: makeId(), sender: 'user', text: { en: cleaned, hinglish: cleaned } },
     ]);
-    queueBotMessage({
-      topicId,
-      followUpIds: topic.followUps,
-      showFormPrompt: true,
-    });
+    botReplyAndAdvance(
+      [
+        {
+          en: `${POPUP_COPY.askStudentsPrefix.en} ${cleaned}${POPUP_COPY.askStudentsSuffix.en}`,
+          hinglish: `${POPUP_COPY.askStudentsPrefix.hinglish} ${cleaned}${POPUP_COPY.askStudentsSuffix.hinglish}`,
+        },
+      ],
+      'students'
+    );
   };
 
-  const handleShowAllTopics = () => {
+  const handleStudentSelect = (choice: SimpleChoice) => {
     if (isTyping) return;
-    setShowForm(false);
+    setStudents(choice.dashboardValue);
+    analyticsTracker.trackAction(`Assistant Students: ${choice.dashboardValue}`);
+    setMessages((prev) => [...prev, { id: makeId(), sender: 'user', text: choice.label }]);
+    botReplyAndAdvance([choice.reply, POPUP_COPY.askOtherTalk], 'otherTalk');
+  };
+
+  const handleOtherTalkSelect = (choice: SimpleChoice) => {
+    if (isTyping) return;
+    setOtherTalk(choice.dashboardValue);
+    analyticsTracker.trackAction('Assistant Answered Other Talk');
+    setMessages((prev) => [...prev, { id: makeId(), sender: 'user', text: choice.label }]);
+    botReplyAndAdvance([choice.reply, POPUP_COPY.askTimeline], 'timeline');
+  };
+
+  const handleTimelineSelect = (choice: SimpleChoice) => {
+    if (isTyping) return;
+    setTimeline(choice.dashboardValue);
+    analyticsTracker.trackAction(`Assistant Timeline: ${choice.dashboardValue}`);
+    setMessages((prev) => [...prev, { id: makeId(), sender: 'user', text: choice.label }]);
+    botReplyAndAdvance([choice.reply, POPUP_COPY.askBudget], 'budget');
+  };
+
+  const handleBudgetSelect = (choice: SimpleChoice) => {
+    if (isTyping) return;
+    setBudget(choice.dashboardValue);
+    analyticsTracker.trackAction(`Assistant Budget: ${choice.dashboardValue}`);
+    setMessages((prev) => [...prev, { id: makeId(), sender: 'user', text: choice.label }]);
+    botReplyAndAdvance([choice.reply, POPUP_COPY.askContact], 'contact');
+  };
+
+  const handleFinalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting || !selectedIntent) return;
+
+    const cleanName = name.trim();
+    const cleanCity = city.trim();
+    const cleanInstitute = institute.trim();
+    const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
+    const cleanReason = reason.trim();
+
+    const errs: Record<string, keyof typeof POPUP_COPY | ''> = {};
+    if (cleanName.length < 2) errs.name = 'errName';
+    if (cleanCity.length < 2) errs.city = 'errCity';
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      errs.phone = 'errPhone';
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFormErrors(errs);
+      return;
+    }
+
+    setFormErrors({});
+    setIsSubmitting(true);
+
+    const isFranchise = selectedIntent.isFranchise;
+    const roleTag = isFranchise
+      ? cleanInstitute
+        ? `Franchise Lead | ${cleanInstitute}`.slice(0, 80)
+        : 'Franchise Lead'
+      : selectedIntent.dashboardTag;
+
+    const structuredNotes = buildStructuredNotes({
+      intentTag: selectedIntent.dashboardTag,
+      isFranchise,
+      institute: cleanInstitute,
+      students,
+      otherTalk,
+      timeline,
+      budget,
+      reason: cleanReason,
+    });
+
+    try {
+      await analyticsTracker.submitPartnerLead({
+        name: cleanName,
+        city: cleanCity,
+        phone: cleanPhone,
+        role: roleTag,
+        source: 'Assistant Chatbot Popup',
+        notes: structuredNotes,
+      });
+    } catch {
+      // Proceed to WhatsApp even if background network drops
+    }
+
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('modalShown2026', 'true');
+    }
+
+    if (onLeadSubmitted) onLeadSubmitted();
+
+    const waText = isFranchise
+      ? [
+          `*New Franchise Inquiry (Chatbot - ${lang === 'en' ? 'EN' : 'Hinglish'})*`,
+          `*Name:* ${cleanName}`,
+          `*Institute / School:* ${cleanInstitute || 'New Center'}`,
+          `*City:* ${cleanCity}`,
+          `*Mobile:* ${cleanPhone}`,
+          `*Current Students:* ${students || 'N/A'}`,
+          `*Other Franchise Talk?:* ${otherTalk || 'N/A'}`,
+          `*Start Timeline:* ${timeline || 'N/A'}`,
+          `*Budget:* ${budget || 'N/A'}`,
+          `Please share ${BRAND_NAME} franchise details.`,
+        ].join('\n')
+      : [
+          `*New Website Inquiry (${selectedIntent.dashboardTag})*`,
+          `*Name:* ${cleanName}`,
+          `*City:* ${cleanCity}`,
+          `*Mobile:* ${cleanPhone}`,
+          cleanReason ? `*Message:* ${cleanReason}` : '',
+          `Please contact me.`,
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+
+    if (isFranchise) {
+      sendEnquiryAndOpenWhatsApp(waUrl);
+    } else {
+      window.open(waUrl, '_blank');
+    }
+
+    const userSummary = isFranchise
+      ? `${cleanName} · ${cleanInstitute || (lang === 'en' ? 'New Center' : 'Naya Center')} · ${cleanCity} · ${cleanPhone}`
+      : `${cleanName} · ${cleanCity} · ${cleanPhone}`;
+
     setMessages((prev) => [
       ...prev,
       {
         id: makeId(),
+        sender: 'user',
+        text: { en: userSummary, hinglish: userSummary },
+      },
+      {
+        id: makeId(),
         sender: 'bot',
-        text:
-          lang === 'hinglish'
-            ? 'Aur kya jaanna chahte hain? Niche se koi bhi topic chunein:'
-            : 'Here are all key topics from our 2027–28 Proposal PDF:',
-        showTopicMenu: true,
+        text: {
+          en: `Thank you ${cleanName}! Our team has received your details and WhatsApp is opening now. We will connect with you shortly!`,
+          hinglish: `Dhanyawad ${cleanName} ji! Aapki saari detail hamari team ko mil gayi hai aur WhatsApp khul raha hai. Hum jaldi aapse baat karenge!`,
+        },
       },
     ]);
-  };
 
-  const handleOpenForm = () => {
-    if (isTyping) return;
-    setShowForm(true);
-    analyticsTracker.trackAction('Assistant Opened Lead Form');
-  };
-
-  const handleToggleLang = (next: AssistantLang) => {
-    if (next === lang) return;
-    setLang(next);
-    analyticsTracker.trackAction(`Assistant Lang: ${next}`);
-    // Update greeting text smoothly if user hasn't started yet
-    if (messages.length === 1 && messages[0].showPersonas) {
-      resetConversation(next);
-    }
-  };
-
-  const handleDownloadPdf = async () => {
-    analyticsTracker.trackAction('Assistant Downloaded Proposal PDF');
-    const filename = 'EduQuantum_Kota_Franchise_Proposal_2027_28.pdf';
-    try {
-      const response = await fetch(PROPOSAL_PDF_URL);
-      if (!response.ok) throw new Error('Fetch failed');
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1500);
-    } catch {
-      const link = document.createElement('a');
-      link.href = PROPOSAL_PDF_URL;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
-  const errors = useMemo(() => {
-    const e: Record<string, string> = {};
-    if (formData.name.trim().length < 2) e.name = 'Enter full name';
-    if (formData.institute.trim().length < 2) e.institute = 'Enter institute / school name';
-    if (formData.city.trim().length < 2) e.city = 'Enter city / district';
-    if (!/^\d{10}$/.test(formData.phone)) e.phone = 'Enter 10-digit WhatsApp number';
-    return e;
-  }, [formData]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (Object.keys(errors).length > 0) {
-      setTouched({ name: true, institute: true, city: true, phone: true });
-      return;
-    }
-
-    const roleLabel = persona ? persona.roleValue : 'Partner';
-    const combinedRole = `${roleLabel} | ${formData.institute.trim()}`.slice(0, 80);
-    const exploredSummary =
-      visitedTopics.length > 0
-        ? visitedTopics.map((id) => ASSISTANT_TOPICS[id].shortLabel.en).join(', ')
-        : 'General Franchise Enquiry';
-
-    setSubmitted(true);
-    try {
-      localStorage.setItem('modalShown2026', 'true');
-    } catch {
-      // ignore storage errors
-    }
-    onLeadSubmitted?.();
-
-    void analyticsTracker.submitPartnerLead({
-      name: formData.name.trim(),
-      city: formData.city.trim(),
-      phone: formData.phone,
-      role: combinedRole,
-      source: 'AI Franchise Assistant Popup',
-    });
-
-    const msg = encodeURIComponent(
-      `*New 2027–28 Franchise Enquiry (Assistant Guide)*\n*Name:* ${formData.name.trim()}\n*Institute:* ${formData.institute.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${roleLabel}\n*WhatsApp:* ${formData.phone}\n*Interested Topics:* ${exploredSummary}\nPlease share city availability & exact Association Fee for ${BRAND_NAME}.`
-    );
-
-    sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`);
-  };
-
-  const getInputClass = (field: string) => {
-    if (!touched[field]) return 'border-slate-200 focus:border-[#D4AF37]';
-    return errors[field] ? 'border-red-500 bg-red-50/40' : 'border-emerald-500 bg-emerald-50/20';
+    setStep('done');
+    setIsSubmitting(false);
   };
 
   return (
     <>
-      {/* Subtle Bottom-Left Launcher Pill (Non-overlapping with right CTAs & mobile sticky bar) */}
+      {/* Persistent Bottom-Left Launcher Pill */}
       {!isOpen && (
-        <button
+        <motion.button
           type="button"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
           onClick={() => {
-            analyticsTracker.trackAction('Opened Franchise Assistant');
+            analyticsTracker.trackAction('Opened Assistant Chatbot Popup');
             onOpen();
           }}
-          aria-label="Open Franchise Guide"
-          className="fixed bottom-[76px] md:bottom-8 left-3 md:left-8 z-[89] inline-flex items-center gap-2 bg-[#002D62] text-white pl-2 pr-3.5 sm:pr-4 py-2 rounded-full shadow-2xl border-2 border-[#D4AF37] hover:scale-105 transition-transform"
+          aria-label="Open Franchise Chat Guide"
+          className="fixed bottom-[76px] md:bottom-8 left-3 md:left-8 z-[89] bg-[#002D62] hover:bg-blue-900 text-white border-2 border-[#D4AF37] rounded-full px-3.5 py-2.5 md:px-4 md:py-3 shadow-2xl flex items-center gap-2 transition-transform hover:scale-105 cursor-pointer"
         >
-          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white flex items-center justify-center p-1 shrink-0">
-            <img src="./favicon-64.png" alt="Q" className="w-full h-full object-contain" />
+          <span className="relative flex h-6 w-6 rounded-full bg-white items-center justify-center shrink-0 overflow-hidden p-0.5">
+            <img src="./favicon-64.png" alt="Q" className="h-full w-full object-contain" />
+            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </span>
-          <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
-            {lang === 'hinglish' ? 'Franchise Guide' : 'Ask Franchise Guide'}
+          <span className="text-[11px] md:text-xs font-black whitespace-nowrap">
+            {POPUP_COPY.launcher[lang]}
           </span>
-        </button>
+        </motion.button>
       )}
 
-      {/* Animated Assistant Chat Popup */}
+      {/* Bilingual EN / Hinglish Qualification Chat Modal */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center sm:p-4 bg-[#002D62]/65 backdrop-blur-sm"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) onClose();
-            }}
-          >
+          <div className="fixed inset-0 z-[110] flex items-end md:items-center justify-center p-0 md:p-4">
             <motion.div
-              initial={{ opacity: 0, y: 28, scale: 0.96 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={onClose}
+              className="fixed inset-0 bg-[#002D62]/65 backdrop-blur-sm"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, y: 36, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 24, scale: 0.96 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full sm:max-w-lg h-[88vh] sm:h-[640px] sm:max-h-[90vh] bg-slate-50 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+              exit={{ opacity: 0, y: 36, scale: 0.98 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="EduQuantum Franchise Guide"
+              className="relative w-full md:max-w-[440px] h-[86dvh] md:h-[620px] max-h-[86dvh] bg-white rounded-t-[26px] md:rounded-[26px] shadow-2xl flex flex-col overflow-hidden border border-slate-200"
             >
-              {/* Sticky Header */}
-              <div className="bg-[#002D62] text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b-2 border-[#D4AF37]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-                    <img
-                      src="./favicon-64.png"
-                      alt={BRAND_NAME}
-                      className="w-full h-full object-contain"
+              {/* Header with instant EN / HI-EN toggle */}
+              <div className="bg-[#002D62] text-white px-4 py-3.5 shrink-0 border-b border-white/10">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="relative h-9 w-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+                      <img
+                        src="./favicon-64.png"
+                        alt="EduQuantum"
+                        className="h-full w-full object-contain"
+                      />
+                      <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-[#002D62]" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-black leading-tight truncate">
+                        EduQuantum Kota
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-300 truncate">
+                        {selectedIntent?.isFranchise === false
+                          ? POPUP_COPY.headerSubNonFranchise[lang]
+                          : step === 'done'
+                          ? POPUP_COPY.headerSubDone[lang]
+                          : `${POPUP_COPY.headerStepPrefix[lang]} ${getStepNumber(step)} / ${TOTAL_FRANCHISE_STEPS}`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {/* EN / Hinglish instant switch (keeps full conversation intact) */}
+                    <div
+                      className="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/15"
+                      role="group"
+                      aria-label="Choose chat language"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setLang('en')}
+                        className={`px-2 py-1 rounded-md text-[10px] font-black transition-colors cursor-pointer ${
+                          lang === 'en'
+                            ? 'bg-[#D4AF37] text-[#002D62]'
+                            : 'text-slate-200 hover:text-white'
+                        }`}
+                      >
+                        EN
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLang('hinglish')}
+                        className={`px-2 py-1 rounded-md text-[10px] font-black transition-colors cursor-pointer ${
+                          lang === 'hinglish'
+                            ? 'bg-[#D4AF37] text-[#002D62]'
+                            : 'text-slate-200 hover:text-white'
+                        }`}
+                      >
+                        HI-EN
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={resetChat}
+                      title={lang === 'en' ? 'Restart chat' : 'Dobara shuru karein'}
+                      aria-label="Restart chat"
+                      className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label="Close chat popup"
+                      className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Progress Bar (for Franchise path) */}
+                {selectedIntent?.isFranchise !== false && step !== 'done' && (
+                  <div className="mt-2.5 h-1.5 w-full bg-white/15 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#D4AF37] rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.round((getStepNumber(step) / TOTAL_FRANCHISE_STEPS) * 100)}%`,
+                      }}
                     />
                   </div>
-                  <div className="min-w-0">
-                    <div className="font-brand font-black text-sm sm:text-base leading-tight truncate flex items-center gap-1.5">
-                      <span>EduQuantum Guide</span>
-                      <Sparkles size={13} className="text-[#D4AF37] shrink-0" />
-                    </div>
-                    <div className="text-[10px] font-semibold text-slate-300 truncate">
-                      2027–28 Proposal Assistant · Instant Answers
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {/* EN / Hinglish Toggle */}
-                  <div className="inline-flex rounded-lg bg-white/10 p-0.5 border border-white/15">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleLang('en')}
-                      className={`px-2 py-1 rounded text-[10px] font-black transition-colors ${
-                        lang === 'en' ? 'bg-[#D4AF37] text-[#002D62]' : 'text-slate-200 hover:text-white'
-                      }`}
-                    >
-                      EN
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleLang('hinglish')}
-                      className={`px-2 py-1 rounded text-[10px] font-black transition-colors ${
-                        lang === 'hinglish' ? 'bg-[#D4AF37] text-[#002D62]' : 'text-slate-200 hover:text-white'
-                      }`}
-                    >
-                      HI-EN
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => resetConversation(lang)}
-                    title="Restart chat"
-                    aria-label="Restart chat"
-                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition-colors"
-                  >
-                    <RotateCcw size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close assistant"
-                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
-                  >
-                    <X size={17} />
-                  </button>
-                </div>
+                )}
               </div>
 
-              {/* Scrollable Chat Thread */}
-              <div className="flex-1 overflow-y-auto px-3.5 sm:px-4 py-4 space-y-3.5">
-                {messages.map((m) => (
-                  <div key={m.id} className="space-y-2.5">
-                    {m.sender === 'user' ? (
-                      <div className="flex justify-end">
-                        <div className="max-w-[85%] bg-[#002D62] text-white px-4 py-2.5 rounded-2xl rounded-br-md text-xs sm:text-sm font-semibold shadow-sm">
-                          {m.text}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-start gap-2">
-                        <div className="w-7 h-7 rounded-full bg-white border border-slate-200 p-1 shrink-0 mt-0.5 shadow-sm">
-                          <img
-                            src="./favicon-64.png"
-                            alt="Q"
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <div className="max-w-[88%] space-y-2.5 min-w-0 flex-1">
-                          {m.text && (
-                            <div className="bg-white border border-slate-200 text-slate-800 px-3.5 py-2.5 rounded-2xl rounded-tl-md text-xs sm:text-sm leading-relaxed shadow-sm">
-                              {m.text}
-                            </div>
-                          )}
-
-                          {/* Rich Structured PDF Answer Card */}
-                          {m.topicId && (() => {
-                            const topic = ASSISTANT_TOPICS[m.topicId];
-                            return (
-                              <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-md p-3.5 sm:p-4 shadow-sm space-y-3">
-                                <div className="flex items-start justify-between gap-2">
-                                  <h3 className="text-sm font-black text-[#002D62] leading-snug">
-                                    {topic.title[lang]}
-                                  </h3>
-                                  <span className="text-[10px] font-bold text-[#D4AF37] bg-[#002D62] px-2 py-0.5 rounded shrink-0">
-                                    {topic.pdfPageRef}
-                                  </span>
-                                </div>
-
-                                <p className="text-xs text-slate-600 leading-relaxed">
-                                  {topic.intro[lang]}
-                                </p>
-
-                                {topic.metrics && (
-                                  <div className="grid grid-cols-2 gap-2">
-                                    {topic.metrics.map((mt) => (
-                                      <div
-                                        key={mt.value}
-                                        className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center"
-                                      >
-                                        <div className="text-sm font-black text-[#002D62] tabular-nums">
-                                          {mt.value}
-                                        </div>
-                                        <div className="text-[10px] font-semibold text-slate-500">
-                                          {mt.label[lang]}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-
-                                {topic.comparison && (
-                                  <div className="rounded-xl border border-slate-200 overflow-hidden text-[11px]">
-                                    <div className="grid grid-cols-3 bg-[#002D62] text-white font-black">
-                                      <div className="px-2.5 py-2">Feature</div>
-                                      <div className="px-2 py-2 text-center bg-[#D4AF37] text-[#002D62]">
-                                        Premium
-                                      </div>
-                                      <div className="px-2 py-2 text-center">Advance</div>
-                                    </div>
-                                    {topic.comparison.map((row) => (
-                                      <div
-                                        key={row.label.en}
-                                        className="grid grid-cols-3 border-t border-slate-100 items-center"
-                                      >
-                                        <div className="px-2.5 py-2 font-bold text-[#002D62]">
-                                          {row.label[lang]}
-                                        </div>
-                                        <div className="px-2 py-2 text-center font-black text-emerald-700 bg-amber-50/40">
-                                          {row.premium}
-                                        </div>
-                                        <div className="px-2 py-2 text-center font-bold text-slate-600">
-                                          {row.advance}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-
-                                <ul className="space-y-1.5">
-                                  {topic.bullets.map((b, i) => (
-                                    <li
-                                      key={i}
-                                      className="flex items-start gap-2 text-xs text-slate-700 leading-relaxed"
-                                    >
-                                      <CheckCircle2
-                                        size={13}
-                                        className="text-[#D4AF37] shrink-0 mt-0.5"
-                                      />
-                                      <span>{b[lang]}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-
-                                {topic.disclaimer && (
-                                  <p className="text-[10px] font-medium text-slate-500 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
-                                    {topic.disclaimer[lang]}
-                                  </p>
-                                )}
-                              </div>
-                            );
-                          })()}
-
-                          {/* Persona Buttons */}
-                          {m.showPersonas && (
-                            <div className="grid gap-1.5 pt-0.5">
-                              {PERSONA_OPTIONS.map((opt) => (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  onClick={() => handleSelectPersona(opt)}
-                                  className="w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-[#002D62]/20 hover:border-[#D4AF37] hover:bg-amber-50/60 text-xs font-bold text-[#002D62] transition-colors flex items-center justify-between gap-2 shadow-sm"
-                                >
-                                  <span>{opt.label[lang]}</span>
-                                  <ArrowRight size={13} className="text-[#D4AF37] shrink-0" />
-                                </button>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Full 8-Topic Menu Chips */}
-                          {m.showTopicMenu && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
-                              {ALL_TOPIC_ORDER.map((id) => {
-                                const tp = ASSISTANT_TOPICS[id];
-                                const explored = visitedTopics.includes(id);
-                                return (
-                                  <button
-                                    key={id}
-                                    type="button"
-                                    onClick={() => handleSelectTopic(id)}
-                                    className={`text-left px-3 py-2 rounded-xl border text-[11px] font-bold transition-colors flex items-center justify-between gap-1.5 shadow-sm ${
-                                      explored
-                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                                        : 'bg-white border-slate-200 hover:border-[#D4AF37] text-[#002D62]'
-                                    }`}
-                                  >
-                                    <span className="leading-snug">{tp.shortLabel[lang]}</span>
-                                    {explored ? (
-                                      <Check size={12} className="text-emerald-600 shrink-0" />
-                                    ) : (
-                                      <ArrowRight size={11} className="text-[#D4AF37] shrink-0" />
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-
-                          {/* Contextual Follow-Up Chips + Lead CTA */}
-                          {m.followUpIds && (
-                            <div className="flex flex-wrap gap-1.5 pt-0.5">
-                              {m.followUpIds.map((fid) => (
-                                <button
-                                  key={fid}
-                                  type="button"
-                                  onClick={() => handleSelectTopic(fid)}
-                                  className="px-3 py-1.5 rounded-full bg-white border border-slate-300 hover:border-[#002D62] text-[11px] font-bold text-[#002D62] transition-colors"
-                                >
-                                  {ASSISTANT_TOPICS[fid].shortLabel[lang]}
-                                </button>
-                              ))}
-                              <button
-                                type="button"
-                                onClick={handleDownloadPdf}
-                                className="px-3 py-1.5 rounded-full bg-amber-50 border border-[#D4AF37] text-[11px] font-black text-[#002D62] inline-flex items-center gap-1 hover:bg-amber-100 transition-colors"
-                              >
-                                <Download size={11} /> PDF
-                              </button>
-                            </div>
-                          )}
-
-                          {m.showFormPrompt && !showForm && !submitted && (
-                            <button
-                              type="button"
-                              onClick={handleOpenForm}
-                              className="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors flex items-center justify-center gap-2 shadow-sm"
-                            >
-                              <MessageCircle size={14} />
-                              <span>
-                                {lang === 'hinglish'
-                                  ? 'City Fee & Exclusivity Check (WhatsApp)'
-                                  : 'Check My City Fee & Exclusivity'}
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
+              {/* Chat Thread */}
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-slate-50">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[86%] px-3.5 py-2.5 rounded-2xl text-[13.5px] leading-relaxed font-medium shadow-sm ${
+                        msg.sender === 'user'
+                          ? 'bg-[#002D62] text-white rounded-br-sm'
+                          : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm'
+                      }`}
+                    >
+                      {msg.text[lang]}
+                    </div>
                   </div>
                 ))}
 
-                {/* Typing Indicator */}
+                {/* Typing dots */}
                 {isTyping && (
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-white border border-slate-200 p-1 shrink-0">
-                      <img src="./favicon-64.png" alt="Q" className="w-full h-full object-contain" />
-                    </div>
-                    <div className="bg-white border border-slate-200 px-3.5 py-2.5 rounded-2xl rounded-tl-md flex gap-1 shadow-sm">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#002D62]/60 animate-bounce" />
-                      <span
-                        className="w-1.5 h-1.5 rounded-full bg-[#002D62]/60 animate-bounce"
-                        style={{ animationDelay: '0.15s' }}
-                      />
-                      <span
-                        className="w-1.5 h-1.5 rounded-full bg-[#002D62]/60 animate-bounce"
-                        style={{ animationDelay: '0.3s' }}
-                      />
+                  <div className="flex justify-start">
+                    <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.2s]" />
+                      <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.1s]" />
+                      <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce" />
                     </div>
                   </div>
                 )}
 
-                {/* Inline Final Lead Capture Form */}
-                {showForm && !submitted && (
-                  <div className="bg-white rounded-2xl border-2 border-[#D4AF37] p-4 shadow-md space-y-3">
-                    <div>
-                      <h3 className="text-sm font-black text-[#002D62]">
-                        {lang === 'hinglish'
-                          ? 'Apni Details Share Karein — Seedha WhatsApp Par'
-                          : 'Share Your Details for City Fee & Availability'}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {lang === 'hinglish'
-                          ? 'Submit karte hi aapki detail & selected questions Kota HQ ke WhatsApp par bhej diye jayenge.'
-                          : 'Your details and explored topics will be sent directly to our Kota HQ WhatsApp.'}
-                      </p>
-                    </div>
-                    <form onSubmit={handleSubmit} className="space-y-2.5">
+                {/* STEP 1: Intent Screening */}
+                {!isTyping && step === 'intent' && (
+                  <div className="space-y-2 pt-1">
+                    {INTENT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleIntentSelect(opt)}
+                        className="w-full text-left px-4 py-3 rounded-xl bg-white hover:bg-[#002D62] text-[#002D62] hover:text-white border-2 border-[#002D62]/15 hover:border-[#002D62] font-bold text-[13px] transition-colors flex items-center justify-between gap-2 shadow-sm cursor-pointer"
+                      >
+                        <span>{opt.label[lang]}</span>
+                        <ArrowRight size={15} className="shrink-0 opacity-75" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* STEP 2: City Text Input */}
+                {!isTyping && step === 'city' && (
+                  <form
+                    onSubmit={handleCitySubmit}
+                    className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2.5"
+                  >
+                    <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                      <MapPin size={13} className="text-[#D4AF37]" /> {POPUP_COPY.cityLabel[lang]}
+                    </label>
+                    <div className="flex gap-2">
                       <input
                         type="text"
-                        required
-                        placeholder={lang === 'hinglish' ? 'Aapka Poora Naam *' : 'Full Name *'}
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className={`w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl outline-none text-xs font-semibold ${getInputClass('name')}`}
+                        value={cityDraft}
+                        onChange={(e) => {
+                          setCityDraft(e.target.value);
+                          if (cityError) setCityError('');
+                        }}
+                        placeholder={POPUP_COPY.cityPlaceholder[lang]}
+                        autoFocus
+                        className="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
                       />
-                      <input
-                        type="text"
-                        required
-                        placeholder={
-                          lang === 'hinglish'
-                            ? 'Institute / School ka Naam *'
-                            : 'Institute / School Name *'
-                        }
-                        value={formData.institute}
-                        onChange={(e) => setFormData({ ...formData, institute: e.target.value })}
-                        className={`w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl outline-none text-xs font-semibold ${getInputClass('institute')}`}
-                      />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          required
-                          placeholder={lang === 'hinglish' ? 'City / District *' : 'City / District *'}
-                          value={formData.city}
-                          onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                          className={`w-full px-3 py-2.5 bg-slate-50 border rounded-xl outline-none text-xs font-semibold ${getInputClass('city')}`}
-                        />
-                        <input
-                          type="tel"
-                          required
-                          placeholder={lang === 'hinglish' ? 'WhatsApp No. *' : '10-Digit Phone *'}
-                          value={formData.phone}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              phone: e.target.value.replace(/\D/g, '').slice(0, 10),
-                            })
-                          }
-                          className={`w-full px-3 py-2.5 bg-slate-50 border rounded-xl outline-none text-xs font-semibold tabular-nums ${getInputClass('phone')}`}
-                        />
-                      </div>
                       <button
                         type="submit"
-                        className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-sm transition-colors flex items-center justify-center gap-2"
+                        aria-label="Send city"
+                        className="px-4 py-2.5 bg-[#002D62] hover:bg-blue-900 text-white rounded-xl font-black text-xs inline-flex items-center gap-1 shrink-0 cursor-pointer"
                       >
-                        <MessageCircle size={15} />
-                        {lang === 'hinglish'
-                          ? 'Submit & Send to WhatsApp'
-                          : 'Submit & Open WhatsApp'}
-                        <ArrowRight size={14} />
+                        <Send size={14} /> {POPUP_COPY.cityNext[lang]}
                       </button>
-                      <p className="text-[10px] text-center text-slate-400 font-medium">
-                        {lang === 'hinglish'
-                          ? 'Aapka data safe hai. Clear fee structure request par share hota hai.'
-                          : 'We respect your privacy. Clear fee structure shared on request.'}
-                      </p>
-                    </form>
-                  </div>
-                )}
-
-                {/* Submitted Confirmation */}
-                {submitted && (
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-2">
-                    <div className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                      <CheckCircle2 size={24} />
                     </div>
-                    <h3 className="text-sm font-black text-[#002D62]">
-                      {lang === 'hinglish' ? 'Enquiry Sent Successfully!' : 'Enquiry Submitted!'}
-                    </h3>
-                    <p className="text-xs text-slate-600">
-                      {lang === 'hinglish'
-                        ? `Thank you ${formData.name.trim()}! WhatsApp par ${formData.city.trim()} ki availability & fee details share ki ja rahi hain.`
-                        : `Thank you ${formData.name.trim()}! Opening WhatsApp with your ${formData.city.trim()} enquiry details.`}
-                    </p>
+                    {cityError && (
+                      <p className="text-[11px] font-bold text-red-600">
+                        {POPUP_COPY.cityError[lang]}
+                      </p>
+                    )}
+                  </form>
+                )}
+
+                {/* STEP 3: Current Student Count */}
+                {!isTyping && step === 'students' && (
+                  <div className="space-y-2 pt-1">
+                    {STUDENT_COUNT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleStudentSelect(opt)}
+                        className="w-full text-left px-4 py-3 rounded-xl bg-white hover:bg-[#002D62] text-[#002D62] hover:text-white border-2 border-[#002D62]/15 hover:border-[#002D62] font-bold text-[13px] transition-colors flex items-center justify-between gap-2 shadow-sm cursor-pointer"
+                      >
+                        <span>{opt.label[lang]}</span>
+                        <ArrowRight size={15} className="shrink-0 opacity-75" />
+                      </button>
+                    ))}
                   </div>
                 )}
 
-                <div ref={endRef} />
+                {/* STEP 4: Other Franchise Talk */}
+                {!isTyping && step === 'otherTalk' && (
+                  <div className="space-y-2 pt-1">
+                    {OTHER_TALK_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleOtherTalkSelect(opt)}
+                        className="w-full text-left px-4 py-3 rounded-xl bg-white hover:bg-[#002D62] text-[#002D62] hover:text-white border-2 border-[#002D62]/15 hover:border-[#002D62] font-bold text-[13px] transition-colors flex items-center justify-between gap-2 shadow-sm cursor-pointer"
+                      >
+                        <span>{opt.label[lang]}</span>
+                        <ArrowRight size={15} className="shrink-0 opacity-75" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* STEP 5: Timeline */}
+                {!isTyping && step === 'timeline' && (
+                  <div className="space-y-2 pt-1">
+                    {TIMELINE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleTimelineSelect(opt)}
+                        className="w-full text-left px-4 py-3 rounded-xl bg-white hover:bg-[#002D62] text-[#002D62] hover:text-white border-2 border-[#002D62]/15 hover:border-[#002D62] font-bold text-[13px] transition-colors flex items-center justify-between gap-2 shadow-sm cursor-pointer"
+                      >
+                        <span>{opt.label[lang]}</span>
+                        <ArrowRight size={15} className="shrink-0 opacity-75" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* STEP 6: Budget */}
+                {!isTyping && step === 'budget' && (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {BUDGET_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleBudgetSelect(opt)}
+                        className="px-3 py-3.5 rounded-xl bg-white hover:bg-[#002D62] text-[#002D62] hover:text-white border-2 border-[#002D62]/15 hover:border-[#002D62] font-black text-[13px] text-center transition-colors shadow-sm cursor-pointer"
+                      >
+                        {opt.label[lang]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* STEP 7: Franchise Contact Form */}
+                {!isTyping && step === 'contact' && (
+                  <form
+                    onSubmit={(e) => void handleFinalSubmit(e)}
+                    className="bg-white rounded-2xl border-2 border-[#D4AF37]/60 p-4 shadow-md space-y-2.5"
+                  >
+                    <div className="text-[11px] font-black uppercase tracking-wider text-[#002D62]">
+                      {POPUP_COPY.contactHeading[lang]}
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder={POPUP_COPY.namePlaceholder[lang]}
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (formErrors.name) setFormErrors((p) => ({ ...p, name: '' }));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                      {formErrors.name && (
+                        <p className="text-[10px] font-bold text-red-600 mt-1">
+                          {POPUP_COPY[formErrors.name][lang]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder={POPUP_COPY.institutePlaceholder[lang]}
+                        value={institute}
+                        onChange={(e) => setInstitute(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder={POPUP_COPY.cityFieldPlaceholder[lang]}
+                        value={city}
+                        onChange={(e) => {
+                          setCity(e.target.value);
+                          if (formErrors.city) setFormErrors((p) => ({ ...p, city: '' }));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                      {formErrors.city && (
+                        <p className="text-[10px] font-bold text-red-600 mt-1">
+                          {POPUP_COPY[formErrors.city][lang]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder={POPUP_COPY.phonePlaceholder[lang]}
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                          if (formErrors.phone) setFormErrors((p) => ({ ...p, phone: '' }));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                      {formErrors.phone && (
+                        <p className="text-[10px] font-bold text-red-600 mt-1">
+                          {POPUP_COPY[formErrors.phone][lang]}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      <MessageCircle size={15} />
+                      {isSubmitting
+                        ? POPUP_COPY.submitFranchiseLoading[lang]
+                        : POPUP_COPY.submitFranchise[lang]}
+                    </button>
+                  </form>
+                )}
+
+                {/* BRANCH A: Non-Franchise Short Contact Form */}
+                {!isTyping && step === 'nonFranchiseContact' && (
+                  <form
+                    onSubmit={(e) => void handleFinalSubmit(e)}
+                    className="bg-white rounded-2xl border border-slate-300 p-4 shadow-md space-y-2.5"
+                  >
+                    <div className="text-[11px] font-black uppercase tracking-wider text-[#002D62]">
+                      {selectedIntent?.dashboardTag || POPUP_COPY.contactHeading[lang]}
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder={POPUP_COPY.namePlaceholder[lang]}
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (formErrors.name) setFormErrors((p) => ({ ...p, name: '' }));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                      {formErrors.name && (
+                        <p className="text-[10px] font-bold text-red-600 mt-1">
+                          {POPUP_COPY[formErrors.name][lang]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder={POPUP_COPY.cityFieldPlaceholder[lang]}
+                        value={city}
+                        onChange={(e) => {
+                          setCity(e.target.value);
+                          if (formErrors.city) setFormErrors((p) => ({ ...p, city: '' }));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                      {formErrors.city && (
+                        <p className="text-[10px] font-bold text-red-600 mt-1">
+                          {POPUP_COPY[formErrors.city][lang]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder={POPUP_COPY.phonePlainPlaceholder[lang]}
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                          if (formErrors.phone) setFormErrors((p) => ({ ...p, phone: '' }));
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                      {formErrors.phone && (
+                        <p className="text-[10px] font-bold text-red-600 mt-1">
+                          {POPUP_COPY[formErrors.phone][lang]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder={POPUP_COPY.reasonPlaceholder[lang]}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full py-3 bg-[#002D62] hover:bg-blue-900 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      <MessageCircle size={15} />
+                      {isSubmitting
+                        ? POPUP_COPY.submitOtherLoading[lang]
+                        : POPUP_COPY.submitOther[lang]}
+                    </button>
+                  </form>
+                )}
+
+                {/* DONE STATE */}
+                {step === 'done' && (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center space-y-2.5">
+                    <CheckCircle2 size={30} className="text-emerald-600 mx-auto" />
+                    <div className="text-sm font-black text-emerald-900">
+                      {POPUP_COPY.doneTitle[lang]}
+                    </div>
+                    <p className="text-xs text-emerald-800 leading-relaxed">
+                      {POPUP_COPY.doneDesc[lang]}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-5 py-2 bg-[#002D62] text-white rounded-xl text-xs font-black cursor-pointer"
+                    >
+                      {POPUP_COPY.doneBtn[lang]}
+                    </button>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
               </div>
 
-              {/* Sticky Bottom Quick-Actions Bar */}
-              <div className="bg-white border-t border-slate-200 px-3 py-2.5 flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleShowAllTopics}
-                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#002D62] text-[11px] font-black inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                >
-                  <LayoutGrid size={13} />
-                  {lang === 'hinglish' ? 'All Topics' : 'All Topics'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenForm}
-                  className="flex-1 min-w-0 py-2.5 px-3 rounded-xl bg-[#D4AF37] hover:bg-amber-400 text-[#002D62] text-[11px] font-black inline-flex items-center justify-center gap-1.5 truncate transition-colors"
-                >
-                  <MessageCircle size={13} className="shrink-0" />
-                  <span className="truncate">
-                    {lang === 'hinglish'
-                      ? 'Fee & City Form'
-                      : 'Get Fee & Send to WhatsApp'}
-                  </span>
-                </button>
+              {/* Clean Footer */}
+              <div className="px-4 py-2 bg-white border-t border-slate-200 text-center text-[10px] font-bold text-slate-500 shrink-0">
+                {POPUP_COPY.footer[lang]}
               </div>
             </motion.div>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </>
