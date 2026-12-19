@@ -7,14 +7,16 @@ import {
   ChevronDown,
   ShieldCheck,
   Trophy,
-  MapPin
+  MapPin,
+  Phone
 } from 'lucide-react';
 import {
   BRAND_NAME,
   FOUNDER_NICKNAME,
   LEGAL_ENTITY_NAME,
   LOGO_URL,
-  WHATSAPP_NUMBER
+  WHATSAPP_NUMBER,
+  CALL_NUMBER
 } from '../constants/faculties';
 import { SIP_MATRIX_ROWS, MatrixValue } from '../constants/franchiseData';
 import { analyticsTracker } from '../lib/analyticsTracker';
@@ -22,6 +24,7 @@ import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
 
 interface FranchisePageProps {
   onBackHome: () => void;
+  onOpenPrivacy: () => void;
 }
 
 const FAQ_ITEMS = [
@@ -61,7 +64,7 @@ const renderCell = (val: MatrixValue) => {
   return <span className="text-xs md:text-sm font-black text-[#002D62] tabular-nums">{val}</span>;
 };
 
-export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome }) => {
+export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpenPrivacy }) => {
   const [formData, setFormData] = useState({
     name: '',
     city: '',
@@ -128,13 +131,22 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome }) => {
               referrerPolicy="no-referrer"
             />
           </a>
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-2 text-xs font-black text-[#002D62] hover:text-[#D4AF37] transition-colors"
-          >
-            <ArrowLeft size={15} /> Back to Main Overview
-          </button>
+          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+            <a
+              href={`tel:${CALL_NUMBER}`}
+              onClick={() => analyticsTracker.trackAction('Clicked Call Button (Franchise Page)')}
+              className="inline-flex items-center gap-1.5 bg-emerald-600 text-white px-3.5 py-2 rounded-full text-xs font-black hover:bg-emerald-700 transition-colors whitespace-nowrap"
+            >
+              <Phone size={14} /> Call Now
+            </a>
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-1.5 text-xs font-black text-[#002D62] hover:text-[#D4AF37] transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft size={15} /> <span className="hidden sm:inline">Back to Main Overview</span><span className="sm:hidden">Home</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -370,13 +382,22 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome }) => {
                 District Centre - Jawahar Nagar, Kota (Rajasthan) - 324005
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="self-start md:self-center text-xs font-black text-white hover:text-[#D4AF37] transition-colors"
-            >
-              Return to Home Page
-            </button>
+            <div className="flex flex-wrap items-center gap-5 self-start md:self-center">
+              <button
+                type="button"
+                onClick={onOpenPrivacy}
+                className="text-xs font-black text-slate-300 hover:text-[#D4AF37] transition-colors"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="text-xs font-black text-white hover:text-[#D4AF37] transition-colors"
+              >
+                Return to Home Page
+              </button>
+            </div>
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
             Disclaimer: Financial estimates, payback timeframes, and unit economics figures shown on this platform are illustrative only based on stated assumptions and are not an income or profit guarantee. Individual center outcomes vary by city, admissions, fee structure, and local operating expenses. Exact commercial terms, 15% annual royalty provisions, and city-tier association fees are governed strictly by the executed franchise agreement.

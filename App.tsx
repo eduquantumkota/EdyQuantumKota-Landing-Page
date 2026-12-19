@@ -22,7 +22,8 @@ import {
   Check,
   Minus,
   CheckCircle2,
-  Lock
+  Lock,
+  Phone
 } from 'lucide-react';
 
 import { FacultyList } from './src/components/FacultyList';
@@ -35,7 +36,8 @@ import {
   LOGO_URL,
   FOUNDER_IMAGE,
   PROPOSAL_PDF_URL,
-  WHATSAPP_NUMBER
+  WHATSAPP_NUMBER,
+  CALL_NUMBER
 } from './src/constants/faculties';
 import {
   ACADEMIC_PROGRAMS,
@@ -49,6 +51,7 @@ import { SipComparisonSection } from './src/components/SipComparisonSection';
 import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSection';
 import { LeadMagnetModal } from './src/components/LeadMagnetModal';
 import { FranchisePage } from './src/components/FranchisePage';
+import { PrivacyPolicyPage } from './src/components/PrivacyPolicyPage';
 import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
 import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
 import { analyticsTracker } from './src/lib/analyticsTracker';
@@ -58,11 +61,16 @@ import { sendEnquiryAndOpenWhatsApp } from './src/utils/whatsappConversion';
 const SHOW_RESULT_CLAIMS = false;
 const SHOW_BADGES = false;
 
-const checkIsFranchiseRoute = (): boolean => {
-  if (typeof window === 'undefined') return false;
+type AppRoute = 'home' | 'franchise' | 'privacy';
+
+const getActiveRoute = (): AppRoute => {
+  if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname.replace(/\/+$/, '');
   const params = new URLSearchParams(window.location.search);
-  return path === '/franchise' || params.get('page') === 'franchise';
+  const pageParam = params.get('page');
+  if (path === '/privacy' || pageParam === 'privacy') return 'privacy';
+  if (path === '/franchise' || pageParam === 'franchise') return 'franchise';
+  return 'home';
 };
 
 const TRANSLATIONS: Record<string, Record<string, string>> = {
@@ -114,6 +122,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_connect: "Connect Online",
     footer_copyright: "ALL RIGHTS RESERVED. FRANCHISE PROPOSAL ACADEMIC SESSION 2026–27.",
     cta_floating: "Speak with Head Office",
+    cta_call: "Call Now",
     exp_text: "Years",
     success_udgir: "Udgir, Maharashtra",
     success_amravati: "Amravati, Maharashtra",
@@ -178,6 +187,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_connect: "ऑनलाइन जुड़ें",
     footer_copyright: "सर्वाधिकार सुरक्षित। फ्रैंचाइज़ी प्रस्ताव शैक्षणिक सत्र 2026–27।",
     cta_floating: "हेड ऑफिस से बात करें",
+    cta_call: "अभी कॉल करें",
     exp_text: "वर्ष",
     success_udgir: "उदगीर, महाराष्ट्र",
     success_amravati: "अमरावती, महाराष्ट्र",
@@ -242,6 +252,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_connect: "ऑनलाइन संपर्क",
     footer_copyright: "सर्व हक्क राखीव. फ्रँचायझी प्रस्ताव शैक्षणिक सत्र २०२६–२७.",
     cta_floating: "मुख्य कार्यालयाशी बोला",
+    cta_call: "आता कॉल करा",
     exp_text: "वर्षे",
     success_udgir: "उदगीर, महाराष्ट्र",
     success_amravati: "अमरावती, महाराष्ट्र",
@@ -306,6 +317,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_connect: "ઓનલાઈન જોડાઓ",
     footer_copyright: "સર્વ હક અનામત. ફ્રેન્ચાઇઝી પ્રસ્તાવ શૈક્ષણિક સત્ર ૨૦૨૬–૨૭.",
     cta_floating: "મુખ્ય કાર્યાલય સાથે વાત કરો",
+    cta_call: "હમણાં કૉલ કરો",
     exp_text: "વર્ષ",
     success_udgir: "ઉદગીર, મહારાષ્ટ્ર",
     success_amravati: "અમરાવતી, મહારાષ્ટ્ર",
@@ -332,7 +344,7 @@ const languages = [
 ];
 
 const App: React.FC = () => {
-  const [isFranchisePage, setIsFranchisePage] = useState<boolean>(checkIsFranchiseRoute);
+  const [activeRoute, setActiveRoute] = useState<AppRoute>(getActiveRoute);
   const [currentLang, setCurrentLang] = useState(
     () => (typeof window !== 'undefined' ? localStorage.getItem('preferredLang') : null) || 'en'
   );
@@ -343,7 +355,7 @@ const App: React.FC = () => {
   const [showAdminModal, setShowAdminModal] = useState(false);
 
   useEffect(() => {
-    const onPopState = () => setIsFranchisePage(checkIsFranchiseRoute());
+    const onPopState = () => setActiveRoute(getActiveRoute());
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -518,17 +530,36 @@ const App: React.FC = () => {
     return errors[field] ? 'border-red-500 bg-red-50/30' : 'border-emerald-500 bg-emerald-50/20';
   };
 
-  const navigateTo = useCallback((target: 'home' | 'franchise') => {
+  const navigateTo = useCallback((target: AppRoute) => {
     if (typeof window !== 'undefined') {
-      const url = target === 'franchise' ? '?page=franchise' : '/';
+      const url =
+        target === 'franchise'
+          ? '?page=franchise'
+          : target === 'privacy'
+          ? '?page=privacy'
+          : '/';
       window.history.pushState({}, '', url);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    setIsFranchisePage(target === 'franchise');
+    setActiveRoute(target);
   }, []);
 
-  if (isFranchisePage) {
-    return <FranchisePage onBackHome={() => navigateTo('home')} />;
+  if (activeRoute === 'franchise') {
+    return (
+      <FranchisePage
+        onBackHome={() => navigateTo('home')}
+        onOpenPrivacy={() => navigateTo('privacy')}
+      />
+    );
+  }
+
+  if (activeRoute === 'privacy') {
+    return (
+      <PrivacyPolicyPage
+        onBackHome={() => navigateTo('home')}
+        onOpenFranchise={() => navigateTo('franchise')}
+      />
+    );
   }
 
   return (
@@ -1272,6 +1303,15 @@ const App: React.FC = () => {
                     <ShieldCheck size={16} className="text-[#D4AF37]" /> Franchise Models & FAQ
                   </a>
                 </li>
+                <li>
+                  <a
+                    href={`tel:${CALL_NUMBER}`}
+                    onClick={() => analyticsTracker.trackAction('Clicked Call Button (Footer)')}
+                    className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors cursor-pointer"
+                  >
+                    <Phone size={16} className="text-[#D4AF37]" /> {t.cta_call}
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
@@ -1280,38 +1320,71 @@ const App: React.FC = () => {
             <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500 text-center sm:text-left">
               © 2026 {LEGAL_ENTITY_NAME}. {t.footer_copyright}
             </p>
-            <button
-              type="button"
-              onClick={() => setShowAdminModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-[#D4AF37] border border-white/10 text-xs font-bold transition-colors shrink-0"
-            >
-              <Lock size={13} /> Admin Login
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+              <a
+                href="?page=privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('privacy');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-[#D4AF37] border border-white/10 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+              >
+                <ShieldCheck size={13} /> Privacy Policy
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowAdminModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-[#D4AF37] border border-white/10 text-xs font-bold transition-colors shrink-0"
+              >
+                <Lock size={13} /> Admin Login
+              </button>
+            </div>
           </div>
         </div>
       </footer>
 
-      {/* Silent Floating WhatsApp CTA */}
-      <button
-        onClick={() =>
-          openWhatsApp(
-            `Hi ${FOUNDER_NICKNAME}, I am interested in opening an EduQuantum Kota 2026–27 center in my city. Please share details.`
-          )
-        }
-        aria-label="Chat on WhatsApp"
-        className="hidden md:flex fixed bottom-8 right-8 z-[90] bg-emerald-600 text-white p-4 rounded-full shadow-2xl hover:scale-105 transition-transform group items-center justify-center"
-      >
-        <MessageCircle className="w-7 h-7" fill="white" />
-        <span className="absolute right-full mr-4 bg-white text-[#002D62] px-4 py-2.5 rounded-xl text-xs font-black shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200">
-          {t.cta_floating}
-        </span>
-      </button>
+      {/* Silent Floating Call & WhatsApp CTAs (Desktop) */}
+      <div className="hidden md:flex fixed bottom-8 right-8 z-[90] flex-col gap-3 items-center">
+        <a
+          href={`tel:${CALL_NUMBER}`}
+          onClick={() => analyticsTracker.trackAction('Clicked Call Button (Floating)')}
+          aria-label="Call Now"
+          className="relative bg-[#002D62] text-white border-2 border-[#D4AF37] p-4 rounded-full shadow-2xl hover:scale-105 hover:bg-blue-900 transition-transform group flex items-center justify-center"
+        >
+          <Phone className="w-6 h-6 text-[#D4AF37]" />
+          <span className="absolute right-full mr-4 bg-white text-[#002D62] px-4 py-2.5 rounded-xl text-xs font-black shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200">
+            {t.cta_call}
+          </span>
+        </a>
+        <button
+          onClick={() =>
+            openWhatsApp(
+              `Hi ${FOUNDER_NICKNAME}, I am interested in opening an EduQuantum Kota 2026–27 center in my city. Please share details.`
+            )
+          }
+          aria-label="Chat on WhatsApp"
+          className="relative bg-emerald-600 text-white p-4 rounded-full shadow-2xl hover:scale-105 transition-transform group flex items-center justify-center"
+        >
+          <MessageCircle className="w-7 h-7" fill="white" />
+          <span className="absolute right-full mr-4 bg-white text-[#002D62] px-4 py-2.5 rounded-xl text-xs font-black shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-slate-200">
+            {t.cta_floating}
+          </span>
+        </button>
+      </div>
 
       {/* Compact Sticky Mobile CTA Bar (<= 15% viewport height, safe for 320px+ screens) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-3 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2.5 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
+        <a
+          href={`tel:${CALL_NUMBER}`}
+          onClick={() => analyticsTracker.trackAction('Clicked Call Button (Mobile Bar)')}
+          aria-label="Call Now"
+          className="bg-emerald-600 text-white px-3 sm:px-4 py-3 rounded-xl font-black text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
+        >
+          <Phone size={15} /> {t.cta_call}
+        </a>
         <button
           onClick={() => openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want the 2026–27 Partnership Kit.`)}
-          className="flex-1 min-w-0 bg-[#002D62] text-white px-3 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate"
+          className="flex-1 min-w-0 bg-[#002D62] text-white px-2.5 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate"
         >
           {t.form_submit}
         </button>
@@ -1320,7 +1393,7 @@ const App: React.FC = () => {
           download="EduQuantum_Kota_Franchise_Proposal_2026_27.pdf"
           onClick={handleDownloadProposal}
           aria-label="Download 2026-27 PDF"
-          className="bg-[#D4AF37] text-[#002D62] px-3.5 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          className="bg-[#D4AF37] text-[#002D62] px-3 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download size={15} /> PDF
         </a>
