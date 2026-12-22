@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
@@ -23,7 +23,9 @@ import {
   Minus,
   CheckCircle2,
   Lock,
-  Phone
+  Phone,
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 
 import { FacultyList } from './src/components/FacultyList';
@@ -52,17 +54,24 @@ import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSect
 import { LeadMagnetModal } from './src/components/LeadMagnetModal';
 import { FranchisePage } from './src/components/FranchisePage';
 import { PrivacyPolicyPage } from './src/components/PrivacyPolicyPage';
-import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.jpg';
-import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.jpg';
+import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.webp';
+import kotaClassroomImg from './src/assets/images/kota_classroom_mentorship_1797582469937.webp';
 import { analyticsTracker } from './src/lib/analyticsTracker';
-import { AdminDashboardModal } from './src/components/AdminDashboardModal';
 import { FranchiseAssistantPopup } from './src/components/FranchiseAssistantPopup';
-import { sendEnquiryAndOpenWhatsApp } from './src/utils/whatsappConversion';
+import {
+  trackFranchiseLeadConversion,
+  trackSimpleEvent,
+  openWhatsAppDirect
+} from './src/utils/whatsappConversion';
+import { normalizeIndianPhone, sanitizePhoneDraft } from './src/utils/phone';
+import { applyPageSeo, AppRoute } from './src/utils/seo';
+
+const AdminDashboardModal = React.lazy(() =>
+  import('./src/components/AdminDashboardModal').then((m) => ({ default: m.AdminDashboardModal }))
+);
 
 const SHOW_RESULT_CLAIMS = false;
 const SHOW_BADGES = false;
-
-type AppRoute = 'home' | 'franchise' | 'privacy';
 
 const getActiveRoute = (): AppRoute => {
   if (typeof window === 'undefined') return 'home';
@@ -355,6 +364,12 @@ const App: React.FC = () => {
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<'idle' | 'success' | 'error'>('idle');
+  const [savedWaUrl, setSavedWaUrl] = useState('');
+  const submittingRef = useRef(false);
+  const hasTypedInFormRef = useRef(false);
+  const hasSubmittedLeadRef = useRef(false);
 
   useEffect(() => {
     const onPopState = () => setActiveRoute(getActiveRoute());
@@ -363,21 +378,29 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    applyPageSeo(activeRoute);
+  }, [activeRoute]);
+
+  useEffect(() => {
     const cleanup = analyticsTracker.init(currentLang);
     return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (activeRoute !== 'home' || showAdminModal) return;
-    if (typeof window === 'undefined') return;
-    if (sessionStorage.getItem('eq_assistant_shown_2026')) return;
-    const timer = window.setTimeout(() => {
-      setShowAssistant(true);
-      sessionStorage.setItem('eq_assistant_shown_2026', 'true');
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [activeRoute, showAdminModal]);
+    const markFormDirty = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('form')) {
+        hasTypedInFormRef.current = true;
+      }
+    };
+    document.addEventListener('input', markFormDirty, true);
+    document.addEventListener('change', markFormDirty, true);
+    return () => {
+      document.removeEventListener('input', markFormDirty, true);
+      document.removeEventListener('change', markFormDirty, true);
+    };
+  }, []);
 
   useEffect(() => {
     const handleMouseLeave = (e: MouseEvent) => {
@@ -386,6 +409,9 @@ const App: React.FC = () => {
         activeRoute === 'home' &&
         !showAssistant &&
         !showAdminModal &&
+        !hasTypedInFormRef.current &&
+        !hasSubmittedLeadRef.current &&
+        !localStorage.getItem('eq_lead_submitted') &&
         !localStorage.getItem('modalShown2026')
       ) {
         setShowLeadModal(true);
@@ -468,23 +494,27 @@ const App: React.FC = () => {
     [t]
   );
 
+  const normalizedPhone = useMemo(() => normalizeIndianPhone(formData.phone), [formData.phone]);
+
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
     if (!formData.name || formData.name.trim().length < 2) e.name = "Enter full name";
     if (!formData.city || formData.city.trim().length < 2) e.city = "Enter city";
-    if (!formData.phone || !/^\d{10}$/.test(formData.phone)) e.phone = "Enter 10-digit number";
+    if (!normalizedPhone) e.phone = "Enter valid 10-digit Indian mobile number";
     return e;
-  }, [formData]);
+  }, [formData.name, formData.city, normalizedPhone]);
 
   const openWhatsApp = useCallback((msg: string) => {
     analyticsTracker.trackAction('Clicked WhatsApp Inquiry');
+    trackSimpleEvent('whatsapp_click');
     const encodedMsg = encodeURIComponent(msg);
-    sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`);
+    openWhatsAppDirect(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`);
   }, []);
 
   const handleDownloadProposal = useCallback(async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     analyticsTracker.trackAction('Downloaded Proposal PDF');
+    trackSimpleEvent('proposal_download');
     const filename = 'EduQuantum_Kota_Franchise_Proposal_2027_28.pdf';
     try {
       const response = await fetch(PROPOSAL_PDF_URL);
@@ -527,22 +557,59 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [nextSlide]);
 
-  const handleWhatsAppForm = (e: React.FormEvent) => {
+  const buildHeroWaUrl = (cleanName: string, cleanCity: string, cleanPhone: string) => {
+    const text = `*New 2027–28 Franchise Inquiry*\n*Name:* ${cleanName}\n*City:* ${cleanCity}\n*Role:* ${formData.role}\n*Phone:* ${cleanPhone}\nPlease share the ${BRAND_NAME} 2027–28 SIP details and association fee.`;
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  };
+
+  const handleWhatsAppForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (Object.keys(errors).length > 0) {
+    if (submittingRef.current || isSubmitting) return;
+
+    if (Object.keys(errors).length > 0 || !normalizedPhone) {
       setTouched({ name: true, city: true, phone: true });
       return;
     }
-    void analyticsTracker.submitPartnerLead({
-      name: formData.name,
-      city: formData.city,
-      phone: formData.phone,
+
+    const cleanName = formData.name.trim();
+    const cleanCity = formData.city.trim();
+    const cleanPhone = normalizedPhone;
+    const waUrl = buildHeroWaUrl(cleanName, cleanCity, cleanPhone);
+
+    setSubmitState('idle');
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
+    const saved = await analyticsTracker.submitPartnerLead({
+      name: cleanName,
+      city: cleanCity,
+      phone: cleanPhone,
       role: formData.role,
       source: 'Hero Enquiry Form',
     });
-    const text = `*New 2027–28 Franchise Inquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} 2027–28 SIP details and association fee.`;
-    openWhatsApp(text);
+
+    submittingRef.current = false;
+    setIsSubmitting(false);
+
+    if (!saved) {
+      setSavedWaUrl(waUrl);
+      setSubmitState('error');
+      return;
+    }
+
+    hasSubmittedLeadRef.current = true;
+    setShowLeadModal(false);
+    trackFranchiseLeadConversion('hero');
+    setSavedWaUrl(waUrl);
+    setSubmitState('success');
+    openWhatsAppDirect(waUrl);
   };
+
+  const fallbackHeroWaUrl = buildHeroWaUrl(
+    formData.name.trim() || 'Partner',
+    formData.city.trim() || 'Not specified',
+    normalizedPhone || formData.phone.trim() || 'Not specified'
+  );
 
   const getInputBorderClass = (field: string) => {
     if (!touched[field]) return 'border-slate-200 focus:border-[#D4AF37]';
@@ -553,9 +620,9 @@ const App: React.FC = () => {
     if (typeof window !== 'undefined') {
       const url =
         target === 'franchise'
-          ? '?page=franchise'
+          ? '/franchise'
           : target === 'privacy'
-          ? '?page=privacy'
+          ? '/privacy'
           : '/';
       window.history.pushState({}, '', url);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -582,7 +649,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#FDFDFD] text-slate-900 selection:bg-[#D4AF37] selection:text-white pb-20 md:pb-0" lang={currentLang}>
+    <div className="min-h-screen overflow-x-clip bg-[#FDFDFD] text-slate-900 selection:bg-[#D4AF37] selection:text-white pb-24 md:pb-0" lang={currentLang}>
       {/* Session Banner (Non-sticky to preserve mobile viewport) */}
       <div className="bg-[#D4AF37] text-[#002D62] py-2 px-4">
         <div className="container mx-auto flex justify-center items-center gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-center">
@@ -730,57 +797,151 @@ const App: React.FC = () => {
           {/* Right Column: Validated Lead Capture Form */}
           <div className="lg:col-span-5 w-full">
             <div className="bg-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-2xl border-t-[6px] border-[#D4AF37] text-slate-900">
-              <h2 className="text-2xl md:text-3xl font-brand font-black mb-1.5 text-[#002D62]">
-                {t.form_title}
-              </h2>
-              <p className="text-slate-500 text-xs md:text-sm mb-6">
-                {t.form_subtitle}
-              </p>
+              {submitState === 'success' ? (
+                <div className="text-center py-6 space-y-4">
+                  <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                    <CheckCircle2 size={34} />
+                  </div>
+                  <h2 className="text-2xl font-brand font-black text-[#002D62]">
+                    Thank you! Our team will contact you soon.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Your {formData.city.trim()} enquiry has been saved successfully.
+                  </p>
+                  <a
+                    href={savedWaUrl || fallbackHeroWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackSimpleEvent('whatsapp_click')}
+                    className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-colors"
+                  >
+                    <MessageCircle size={17} /> Continue on WhatsApp
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <h2 className="text-2xl md:text-3xl font-brand font-black mb-1.5 text-[#002D62]">
+                    {t.form_title}
+                  </h2>
+                  <p className="text-slate-500 text-xs md:text-sm mb-6">
+                    {t.form_subtitle}
+                  </p>
 
-              <form onSubmit={handleWhatsAppForm} className="space-y-3.5 sm:space-y-4">
-                <input
-                  type="text"
-                  placeholder={t.form_placeholder_name}
-                  required
-                  value={formData.name}
-                  className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold ${getInputBorderClass('name')}`}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder={t.form_placeholder_city}
-                  required
-                  value={formData.city}
-                  className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold ${getInputBorderClass('city')}`}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                />
-                <input
-                  type="tel"
-                  placeholder={t.form_placeholder_phone}
-                  required
-                  value={formData.phone}
-                  className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold tabular-nums ${getInputBorderClass('phone')}`}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })
-                  }
-                />
-                <select
-                  value={formData.role}
-                  className="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-sm"
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                >
-                  <option value="School Owner">{t.form_role_school}</option>
-                  <option value="Coaching Owner">{t.form_role_coaching}</option>
-                  <option value="Investor">{t.form_role_investor}</option>
-                  <option value="Teacher">{t.form_role_teacher}</option>
-                </select>
-                <button
-                  type="submit"
-                  className="w-full bg-[#002D62] text-white font-black py-3.5 sm:py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap"
-                >
-                  {t.form_submit} <ArrowRight size={18} />
-                </button>
-              </form>
+                  <form onSubmit={(e) => void handleWhatsAppForm(e)} className="space-y-3.5 sm:space-y-4" noValidate>
+                    <div>
+                      <input
+                        type="text"
+                        autoComplete="name"
+                        placeholder={t.form_placeholder_name}
+                        required
+                        value={formData.name}
+                        className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold scroll-mb-28 ${getInputBorderClass('name')}`}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      />
+                      {touched.name && errors.name && (
+                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.name}</p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        type="text"
+                        autoComplete="address-level2"
+                        placeholder={t.form_placeholder_city}
+                        required
+                        value={formData.city}
+                        className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold scroll-mb-28 ${getInputBorderClass('city')}`}
+                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      />
+                      {touched.city && errors.city && (
+                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.city}</p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        placeholder={t.form_placeholder_phone}
+                        required
+                        value={formData.phone}
+                        className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold tabular-nums scroll-mb-28 ${getInputBorderClass('phone')}`}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: sanitizePhoneDraft(e.target.value) })
+                        }
+                      />
+                      {touched.phone && errors.phone && (
+                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.phone}</p>
+                      )}
+                    </div>
+                    <select
+                      value={formData.role}
+                      className="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-sm scroll-mb-28"
+                      onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    >
+                      <option value="School Owner">{t.form_role_school}</option>
+                      <option value="Coaching Owner">{t.form_role_coaching}</option>
+                      <option value="Investor">{t.form_role_investor}</option>
+                      <option value="Teacher">{t.form_role_teacher}</option>
+                    </select>
+
+                    {submitState === 'error' && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 space-y-2.5 text-xs">
+                        <div className="flex items-start gap-2 text-red-700 font-bold">
+                          <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                          <span>Could not save your enquiry right now. Please try again or reach us directly:</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <a
+                            href={savedWaUrl || fallbackHeroWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => trackSimpleEvent('whatsapp_click')}
+                            className="flex-1 py-2 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                          >
+                            <MessageCircle size={14} /> WhatsApp
+                          </a>
+                          <a
+                            href={`tel:${CALL_NUMBER}`}
+                            onClick={() => trackSimpleEvent('call_click')}
+                            className="flex-1 py-2 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                          >
+                            <Phone size={14} /> Call
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full bg-[#002D62] disabled:opacity-60 text-white font-black py-3.5 sm:py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap scroll-mb-28"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 size={18} className="animate-spin" /> Submitting...
+                        </>
+                      ) : (
+                        <>
+                          {t.form_submit} <ArrowRight size={18} />
+                        </>
+                      )}
+                    </button>
+                    <p className="text-[11px] text-slate-500 text-center leading-snug">
+                      By submitting, you agree to be contacted about the franchise.{' '}
+                      <a
+                        href="/privacy"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigateTo('privacy');
+                        }}
+                        className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                      >
+                        Privacy Policy
+                      </a>
+                    </p>
+                  </form>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -848,6 +1009,10 @@ const App: React.FC = () => {
                 <img
                   src={studyKitImg}
                   alt="EduQuantum Kota Hard Copy Study Modules, CBT Analytics Tablet, Student Bag & OMR Sheet"
+                  width={1200}
+                  height={900}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -923,6 +1088,10 @@ const App: React.FC = () => {
                 <img
                   src={kotaClassroomImg}
                   alt="Kota Smartboard Classroom Mentorship with JEE & NEET Students"
+                  width={1200}
+                  height={675}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -1057,6 +1226,10 @@ const App: React.FC = () => {
                       <img
                         src={c.image}
                         alt={c.name}
+                        width={800}
+                        height={450}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                       />
@@ -1153,6 +1326,10 @@ const App: React.FC = () => {
             <img
               src={FOUNDER_IMAGE}
               alt={FOUNDER_NAME}
+              width={600}
+              height={750}
+              loading="lazy"
+              decoding="async"
               className="relative z-10 rounded-3xl shadow-2xl border border-white/15 w-full object-cover"
               referrerPolicy="no-referrer"
             />
@@ -1218,6 +1395,10 @@ const App: React.FC = () => {
                 <img
                   src={img}
                   alt={`EduQuantum Kota Campus ${i + 1}`}
+                  width={800}
+                  height={450}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                   referrerPolicy="no-referrer"
                 />
@@ -1234,6 +1415,10 @@ const App: React.FC = () => {
             <div className="md:col-span-2 space-y-6">
               <img
                 src={LOGO_URL}
+                width={200}
+                height={56}
+                loading="lazy"
+                decoding="async"
                 className="h-12 md:h-14 filter brightness-0 invert"
                 alt={BRAND_NAME}
                 referrerPolicy="no-referrer"
@@ -1312,7 +1497,7 @@ const App: React.FC = () => {
                 </li>
                 <li>
                   <a
-                    href="?page=franchise"
+                    href="/franchise"
                     onClick={(e) => {
                       e.preventDefault();
                       navigateTo('franchise');
@@ -1325,7 +1510,10 @@ const App: React.FC = () => {
                 <li>
                   <a
                     href={`tel:${CALL_NUMBER}`}
-                    onClick={() => analyticsTracker.trackAction('Clicked Call Button (Footer)')}
+                    onClick={() => {
+                      analyticsTracker.trackAction('Clicked Call Button (Footer)');
+                      trackSimpleEvent('call_click');
+                    }}
                     className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors cursor-pointer"
                   >
                     <Phone size={16} className="text-[#D4AF37]" /> {t.cta_call}
@@ -1341,7 +1529,7 @@ const App: React.FC = () => {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
               <a
-                href="?page=privacy"
+                href="/privacy"
                 onClick={(e) => {
                   e.preventDefault();
                   navigateTo('privacy');
@@ -1366,7 +1554,10 @@ const App: React.FC = () => {
       <div className="hidden md:flex fixed bottom-8 right-8 z-[90] flex-col gap-3 items-center">
         <a
           href={`tel:${CALL_NUMBER}`}
-          onClick={() => analyticsTracker.trackAction('Clicked Call Button (Floating)')}
+          onClick={() => {
+            analyticsTracker.trackAction('Clicked Call Button (Floating)');
+            trackSimpleEvent('call_click');
+          }}
           aria-label="Call Now"
           className="relative bg-[#002D62] text-white border-2 border-[#D4AF37] p-4 rounded-full shadow-2xl hover:scale-105 hover:bg-blue-900 transition-transform group flex items-center justify-center"
         >
@@ -1395,7 +1586,10 @@ const App: React.FC = () => {
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2.5 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
         <a
           href={`tel:${CALL_NUMBER}`}
-          onClick={() => analyticsTracker.trackAction('Clicked Call Button (Mobile Bar)')}
+          onClick={() => {
+            analyticsTracker.trackAction('Clicked Call Button (Mobile Bar)');
+            trackSimpleEvent('call_click');
+          }}
           aria-label="Call Now"
           className="bg-emerald-600 text-white px-3 sm:px-4 py-3 rounded-xl font-black text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
         >
@@ -1423,21 +1617,33 @@ const App: React.FC = () => {
           <LeadMagnetModal
             onClose={() => setShowLeadModal(false)}
             downloadUrl={PROPOSAL_PDF_URL}
+            onOpenPrivacy={() => navigateTo('privacy')}
+            onLeadSubmitted={() => {
+              hasSubmittedLeadRef.current = true;
+            }}
           />
         )}
       </AnimatePresence>
 
-      <AdminDashboardModal
-        isOpen={showAdminModal}
-        onClose={() => setShowAdminModal(false)}
-      />
+      {showAdminModal && (
+        <Suspense fallback={null}>
+          <AdminDashboardModal
+            isOpen={showAdminModal}
+            onClose={() => setShowAdminModal(false)}
+          />
+        </Suspense>
+      )}
 
       <FranchiseAssistantPopup
         isOpen={showAssistant}
         onOpen={() => setShowAssistant(true)}
         onClose={() => setShowAssistant(false)}
         initialLang={currentLang}
-        onLeadSubmitted={() => setShowLeadModal(false)}
+        onOpenPrivacy={() => navigateTo('privacy')}
+        onLeadSubmitted={() => {
+          hasSubmittedLeadRef.current = true;
+          setShowLeadModal(false);
+        }}
       />
 
       <style>{`

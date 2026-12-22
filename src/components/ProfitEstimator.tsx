@@ -3,6 +3,7 @@ import { TrendingUp, Users, Wallet, ArrowRight, BarChart3 } from 'lucide-react';
 import { UNIT_ECONOMICS } from '../constants/franchiseData';
 import { WHATSAPP_NUMBER } from '../constants/faculties';
 import { analyticsTracker } from '../lib/analyticsTracker';
+import { trackSimpleEvent, openWhatsAppDirect } from '../utils/whatsappConversion';
 
 const SCENARIO_PRESETS = [
   { id: 'y1', label: 'Year 1 Launch', sub: '80 Students · ₹45k', students: 80, fee: 45000 },
@@ -268,11 +269,11 @@ export const ProfitEstimator: React.FC = () => {
                 <button
                   onClick={() => {
                     analyticsTracker.trackAction(`ROI Sheet Request (${students} Std)`);
-                    window.open(
+                    trackSimpleEvent('whatsapp_click');
+                    openWhatsAppDirect(
                       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
                         `Hi G.G. Sir, I projected ROI for ${students} students at ₹${fee.toLocaleString('en-IN')} avg fee. Please share the detailed 2027-28 Business Plan & Association Fee.`
-                      )}`,
-                      '_blank'
+                      )}`
                     );
                   }}
                   className="w-full py-4 bg-[#D4AF37] text-[#002D62] rounded-xl font-black shadow-lg hover:bg-amber-400 transition-colors flex items-center justify-center gap-2.5 group whitespace-nowrap"

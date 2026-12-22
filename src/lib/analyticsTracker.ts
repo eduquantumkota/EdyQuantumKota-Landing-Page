@@ -5,7 +5,9 @@ import {
   serverTimestamp,
   collection,
 } from 'firebase/firestore';
-import { db, OperationType, handleFirestoreError } from './firebase';
+import { db } from './firebase';
+import { captureAdAttribution, appendAttributionToNotes } from '../utils/attribution';
+import { normalizeIndianPhone } from '../utils/phone';
 
 export type SupportedLang = 'en' | 'hi' | 'mr' | 'gu';
 
@@ -69,6 +71,7 @@ class AnalyticsTracker {
     this.isInitialized = true;
     this.language = this.normalizeLang(initialLang);
     this.lastSyncedLang = this.language;
+    captureAdAttribution();
 
     // Initial deferred session creation (1.8s delay avoids counting instant bot bounces)
     const bootTimer = setTimeout(() => {
@@ -265,24 +268,20 @@ class AnalyticsTracker {
     role: string;
     source: string;
     notes?: string;
-  }): Promise<void> {
+  }): Promise<boolean> {
     const cleanName = input.name.trim().slice(0, 120);
     const cleanCity = input.city.trim().slice(0, 120);
-    const cleanPhone = input.phone.replace(/\D/g, '').slice(0, 10);
+    const cleanPhone = normalizeIndianPhone(input.phone);
     const cleanRole = (input.role.trim() || 'Partner').slice(0, 80);
     const cleanSource = (input.source.trim() || 'Website Form').slice(0, 100);
-    const cleanNotes = input.notes ? input.notes.trim().slice(0, 500) : '';
+    const combinedNotes = appendAttributionToNotes(input.notes, 500);
 
-    if (cleanName.length < 2 || cleanCity.length < 2 || !/^\d{10}$/.test(cleanPhone)) {
-      return;
+    if (cleanName.length < 2 || cleanCity.length < 2 || !cleanPhone) {
+      return false;
     }
 
     const leadRef = doc(collection(db, 'leads'));
-    const path = `leads/${leadRef.id}`;
     const sectionsArray = Array.from(this.sectionsViewed).slice(0, 15);
-
-    this.leadSubmitted = true;
-    this.trackAction(`Lead Submitted: ${cleanSource}`);
 
     const payload: Record<string, unknown> = {
       sessionId: this.sessionId,
@@ -299,15 +298,27 @@ class AnalyticsTracker {
       updatedAt: serverTimestamp(),
     };
 
-    if (cleanNotes) {
-      payload.notes = cleanNotes;
+    if (combinedNotes) {
+      payload.notes = combinedNotes;
     }
 
     try {
       await setDoc(leadRef, payload);
-      await this.flushSync(true);
+      this.leadSubmitted = true;
+      this.trackAction(`Lead Submitted: ${cleanSource}`);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('eq_lead_submitted', 'true');
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      // Best-effort session sync after lead is already safely saved
+      void this.flushSync(true);
+      return true;
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, path);
+      console.error('Failed to save lead to Firestore:', error);
+      return false;
     }
   }
 }

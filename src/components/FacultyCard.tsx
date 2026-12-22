@@ -20,6 +20,10 @@ export const FacultyCard: React.FC<FacultyProps> = ({ faculty, expText = "Years"
         <img
           src={faculty.image}
           alt={faculty.name}
+          width={400}
+          height={500}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 transition duration-500"
           referrerPolicy="no-referrer"
         />

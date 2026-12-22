@@ -1,27 +1,62 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { X, ShieldCheck, ArrowRight, CheckCircle2, Download } from 'lucide-react';
+import {
+  X,
+  ShieldCheck,
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  MessageCircle,
+  Phone,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
 import { analyticsTracker } from '../lib/analyticsTracker';
-import { WHATSAPP_NUMBER } from '../constants/faculties';
-import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
+import { WHATSAPP_NUMBER, CALL_NUMBER } from '../constants/faculties';
+import { normalizeIndianPhone, sanitizePhoneDraft } from '../utils/phone';
+import {
+  trackFranchiseLeadConversion,
+  trackSimpleEvent,
+  openWhatsAppDirect,
+} from '../utils/whatsappConversion';
 
 interface LeadMagnetModalProps {
   onClose: () => void;
   downloadUrl: string;
+  onOpenPrivacy?: () => void;
+  onLeadSubmitted?: () => void;
 }
 
-export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downloadUrl }) => {
+export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({
+  onClose,
+  downloadUrl,
+  onOpenPrivacy,
+  onLeadSubmitted,
+}) => {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [phone, setPhone] = useState('');
   const [includePdf, setIncludePdf] = useState(true);
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<'idle' | 'success' | 'error'>('idle');
+  const [validationError, setValidationError] = useState('');
+  const [savedWaUrl, setSavedWaUrl] = useState('');
+  const submittingRef = useRef(false);
 
-  const isPhoneValid = /^\d{10}$/.test(phone);
-  const isValid = isPhoneValid && name.trim().length >= 2 && city.trim().length >= 2;
+  const normalizedPhone = normalizeIndianPhone(phone);
+  const isFormFilled =
+    name.trim().length >= 2 && city.trim().length >= 2 && Boolean(normalizedPhone);
+
+  const buildWaUrl = (cleanName: string, cleanCity: string, cleanPhone: string) => {
+    const msg = encodeURIComponent(
+      `Hi G.G. Sir, please check city exclusivity & exact Association Fee for:\nName: ${cleanName}\nCity: ${cleanCity}\nWhatsApp: ${cleanPhone}`
+    );
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
+  };
 
   const triggerPdfDownload = async () => {
     analyticsTracker.trackAction('Downloaded Proposal PDF');
+    trackSimpleEvent('proposal_download');
     const filename = 'EduQuantum_Kota_Franchise_Proposal_2027_28.pdf';
     try {
       const response = await fetch(downloadUrl);
@@ -45,31 +80,68 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValid) return;
+    if (submittingRef.current || isSubmitting) return;
 
-    setSubmitted(true);
-    void analyticsTracker.submitPartnerLead({
-      name,
-      city,
-      phone,
+    const cleanName = name.trim();
+    const cleanCity = city.trim();
+    const cleanPhone = normalizeIndianPhone(phone);
+
+    if (cleanName.length < 2) {
+      setValidationError('Please enter your full name.');
+      return;
+    }
+    if (cleanCity.length < 2) {
+      setValidationError('Please enter your target city or district.');
+      return;
+    }
+    if (!cleanPhone) {
+      setValidationError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
+    setValidationError('');
+    setSubmitState('idle');
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
+    const waUrl = buildWaUrl(cleanName, cleanCity, cleanPhone);
+
+    const saved = await analyticsTracker.submitPartnerLead({
+      name: cleanName,
+      city: cleanCity,
+      phone: cleanPhone,
       role: 'Territory Exclusivity Check',
       source: 'Exit-Intent Territory Modal',
     });
 
-    if (includePdf) {
-      triggerPdfDownload();
+    submittingRef.current = false;
+    setIsSubmitting(false);
+
+    if (!saved) {
+      setSavedWaUrl(waUrl);
+      setSubmitState('error');
+      return;
     }
 
-    setTimeout(() => {
-      const msg = encodeURIComponent(
-        `Hi G.G. Sir, please check city exclusivity & exact Association Fee for:\nName: ${name.trim()}\nCity: ${city.trim()}\nWhatsApp: ${phone}`
-      );
-      sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`);
-      onClose();
-    }, 1200);
+    trackFranchiseLeadConversion('exit_popup');
+    setSavedWaUrl(waUrl);
+    setSubmitState('success');
+    onLeadSubmitted?.();
+
+    if (includePdf) {
+      void triggerPdfDownload();
+    }
+
+    openWhatsAppDirect(waUrl);
   };
+
+  const fallbackWaUrl = buildWaUrl(
+    name.trim() || 'Partner',
+    city.trim() || 'Not specified',
+    normalizedPhone || phone.trim() || 'Not specified'
+  );
 
   return (
     <motion.div
@@ -112,7 +184,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
               {[
                 'City Tier Association Fee Breakdown',
                 'Advance vs. Premium SIP Comparison',
-                'Direct Screening Call with Kota HQ'
+                'Direct Screening Call with Kota HQ',
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2.5 text-xs md:text-sm font-black">
                   <CheckCircle2 size={16} className="shrink-0" />
@@ -123,7 +195,7 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
           </div>
 
           <div className="p-6 sm:p-8 md:p-10 flex flex-col justify-center">
-            {!submitted ? (
+            {submitState !== 'success' ? (
               <>
                 <h3 className="text-xl font-black text-[#002D62] mb-2">
                   Verify Territory Availability
@@ -132,31 +204,44 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
                   Receive your city’s exclusivity status and exact setup fee privately on WhatsApp.
                 </p>
 
-                <form onSubmit={handleSubmit} className="space-y-3.5">
+                <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5" noValidate>
                   <input
                     type="text"
                     required
                     minLength={2}
+                    autoComplete="name"
                     placeholder="Your Full Name"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (validationError) setValidationError('');
+                    }}
                     className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900"
                   />
                   <input
                     type="text"
                     required
                     minLength={2}
+                    autoComplete="address-level2"
                     placeholder="Target City / District"
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onChange={(e) => {
+                      setCity(e.target.value);
+                      if (validationError) setValidationError('');
+                    }}
                     className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900"
                   />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
                     required
                     placeholder="10-Digit WhatsApp Number"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    onChange={(e) => {
+                      setPhone(sanitizePhoneDraft(e.target.value));
+                      if (validationError) setValidationError('');
+                    }}
                     className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-semibold text-sm text-slate-900 tabular-nums"
                   />
                   <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-600 cursor-pointer pt-1">
@@ -168,36 +253,112 @@ export const LeadMagnetModal: React.FC<LeadMagnetModalProps> = ({ onClose, downl
                     />
                     Also download 2027–28 Proposal PDF
                   </label>
+
+                  {validationError && (
+                    <p className="text-xs font-bold text-red-600">{validationError}</p>
+                  )}
+
+                  {submitState === 'error' && (
+                    <div className="rounded-xl bg-red-50 border border-red-200 p-3 space-y-2.5 text-xs">
+                      <div className="flex items-start gap-2 text-red-700 font-bold">
+                        <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                        <span>Could not save your enquiry right now. Please try again or reach us directly:</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <a
+                          href={savedWaUrl || fallbackWaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackSimpleEvent('whatsapp_click')}
+                          className="flex-1 py-2 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                        >
+                          <MessageCircle size={14} /> WhatsApp
+                        </a>
+                        <a
+                          href={`tel:${CALL_NUMBER}`}
+                          onClick={() => trackSimpleEvent('call_click')}
+                          className="flex-1 py-2 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                        >
+                          <Phone size={14} /> Call
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    disabled={!isValid}
+                    disabled={isSubmitting || !isFormFilled}
                     className="w-full py-4 bg-[#002D62] disabled:opacity-50 text-white rounded-xl font-black shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2 text-sm whitespace-nowrap"
                   >
-                    Check My City Availability <ArrowRight size={17} />
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 size={17} className="animate-spin" /> Submitting...
+                      </>
+                    ) : (
+                      <>
+                        Check My City Availability <ArrowRight size={17} />
+                      </>
+                    )}
                   </button>
+                  <p className="text-[11px] text-slate-500 text-center leading-snug">
+                    By submitting, you agree to be contacted about the franchise.{' '}
+                    <a
+                      href="/privacy"
+                      onClick={(e) => {
+                        if (onOpenPrivacy) {
+                          e.preventDefault();
+                          onClose();
+                          onOpenPrivacy();
+                        }
+                      }}
+                      className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                    >
+                      Privacy Policy
+                    </a>
+                  </p>
                 </form>
 
                 <button
                   type="button"
-                  onClick={triggerPdfDownload}
+                  onClick={() => void triggerPdfDownload()}
                   className="mt-4 w-full py-2 text-xs font-bold text-[#002D62] hover:text-[#D4AF37] transition-colors inline-flex items-center justify-center gap-1.5"
                 >
                   <Download size={14} /> Or download Proposal PDF directly
                 </button>
               </>
             ) : (
-              <div className="text-center py-10">
+              <div className="text-center py-6 space-y-4">
                 <motion.div
                   initial={{ scale: 0.8 }}
                   animate={{ scale: 1 }}
-                  className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-5"
+                  className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto"
                 >
                   <CheckCircle2 size={34} />
                 </motion.div>
-                <h3 className="text-2xl font-black text-[#002D62] mb-2">Territory Check Sent</h3>
-                <p className="text-slate-500 text-sm font-semibold">
-                  Opening WhatsApp with your {city.trim()} availability request...
-                </p>
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-black text-[#002D62]">
+                    Thank you! Our team will contact you soon.
+                  </h3>
+                  <p className="text-slate-500 text-xs sm:text-sm font-medium">
+                    Your {city.trim()} availability request has been saved.
+                  </p>
+                </div>
+                <a
+                  href={savedWaUrl || fallbackWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackSimpleEvent('whatsapp_click')}
+                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-colors"
+                >
+                  <MessageCircle size={17} /> Continue on WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-xs font-bold text-slate-500 hover:text-[#002D62]"
+                >
+                  Close Window
+                </button>
               </div>
             )}
           </div>

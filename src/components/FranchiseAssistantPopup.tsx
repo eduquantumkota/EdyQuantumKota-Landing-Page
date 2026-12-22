@@ -8,6 +8,9 @@ import {
   RotateCcw,
   Send,
   MapPin,
+  Phone,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import {
   BiText,
@@ -23,9 +26,14 @@ import {
   SimpleChoice,
   buildStructuredNotes,
 } from '../constants/assistantFlow';
-import { BRAND_NAME, WHATSAPP_NUMBER } from '../constants/faculties';
+import { BRAND_NAME, WHATSAPP_NUMBER, CALL_NUMBER } from '../constants/faculties';
 import { analyticsTracker } from '../lib/analyticsTracker';
-import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
+import { normalizeIndianPhone, sanitizePhoneDraft } from '../utils/phone';
+import {
+  trackFranchiseLeadConversion,
+  trackSimpleEvent,
+  openWhatsAppDirect,
+} from '../utils/whatsappConversion';
 
 interface ChatMessage {
   id: string;
@@ -39,6 +47,7 @@ interface FranchiseAssistantPopupProps {
   onClose: () => void;
   initialLang?: string;
   onLeadSubmitted?: () => void;
+  onOpenPrivacy?: () => void;
 }
 
 const makeId = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -70,6 +79,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
   onClose,
   initialLang = 'en',
   onLeadSubmitted,
+  onOpenPrivacy,
 }) => {
   const [lang, setLang] = useState<PopupLang>(() =>
     initialLang === 'hi' ? 'hinglish' : 'en'
@@ -95,10 +105,14 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
   const [reason, setReason] = useState('');
   const [formErrors, setFormErrors] = useState<Record<string, keyof typeof POPUP_COPY | ''>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [savedWaUrl, setSavedWaUrl] = useState('');
+  const [isPageInputFocused, setIsPageInputFocused] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasBootedRef = useRef(false);
   const typingTimerRef = useRef<number | null>(null);
+  const submittingRef = useRef(false);
 
   const clearTypingTimer = () => {
     if (typingTimerRef.current !== null) {
@@ -123,7 +137,10 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
     setPhone('');
     setReason('');
     setFormErrors({});
+    setSaveError(false);
+    setSavedWaUrl('');
     setIsSubmitting(false);
+    submittingRef.current = false;
     setIsTyping(false);
     setMessages([
       {
@@ -146,6 +163,30 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
       ]);
     }
     return () => clearTypingTimer();
+  }, []);
+
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        setIsPageInputFocused(true);
+      }
+    };
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName;
+        setIsPageInputFocused(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+      }, 120);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
   }, []);
 
   useEffect(() => {
@@ -244,29 +285,67 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
     botReplyAndAdvance([choice.reply, POPUP_COPY.askContact], 'contact');
   };
 
+  const buildWaUrl = (
+    cleanName: string,
+    cleanCity: string,
+    cleanPhone: string,
+    cleanInstitute: string,
+    cleanReason: string,
+    isFranchise: boolean,
+    dashboardTag: string
+  ) => {
+    const waText = isFranchise
+      ? [
+          `*New Franchise Inquiry (Chatbot - ${lang === 'en' ? 'EN' : 'Hinglish'})*`,
+          `*Name:* ${cleanName}`,
+          `*Institute / School:* ${cleanInstitute || 'New Center'}`,
+          `*City:* ${cleanCity}`,
+          `*Mobile:* ${cleanPhone}`,
+          `*Current Students:* ${students || 'N/A'}`,
+          `*Other Franchise Talk?:* ${otherTalk || 'N/A'}`,
+          `*Start Timeline:* ${timeline || 'N/A'}`,
+          `*Budget:* ${budget || 'N/A'}`,
+          `Please share ${BRAND_NAME} franchise details.`,
+        ].join('\n')
+      : [
+          `*New Website Inquiry (${dashboardTag})*`,
+          `*Name:* ${cleanName}`,
+          `*City:* ${cleanCity}`,
+          `*Mobile:* ${cleanPhone}`,
+          cleanReason ? `*Message:* ${cleanReason}` : '',
+          `Please contact me.`,
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+  };
+
   const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting || !selectedIntent) return;
+    if (submittingRef.current || isSubmitting || !selectedIntent) return;
 
     const cleanName = name.trim();
     const cleanCity = city.trim();
     const cleanInstitute = institute.trim();
-    const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
+    const cleanPhone = normalizeIndianPhone(phone);
     const cleanReason = reason.trim();
 
     const errs: Record<string, keyof typeof POPUP_COPY | ''> = {};
     if (cleanName.length < 2) errs.name = 'errName';
     if (cleanCity.length < 2) errs.city = 'errCity';
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+    if (!cleanPhone) {
       errs.phone = 'errPhone';
     }
 
-    if (Object.keys(errs).length > 0) {
+    if (Object.keys(errs).length > 0 || !cleanPhone) {
       setFormErrors(errs);
       return;
     }
 
     setFormErrors({});
+    setSaveError(false);
+    submittingRef.current = true;
     setIsSubmitting(true);
 
     const isFranchise = selectedIntent.isFranchise;
@@ -287,17 +366,32 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
       reason: cleanReason,
     });
 
-    try {
-      await analyticsTracker.submitPartnerLead({
-        name: cleanName,
-        city: cleanCity,
-        phone: cleanPhone,
-        role: roleTag,
-        source: 'Assistant Chatbot Popup',
-        notes: structuredNotes,
-      });
-    } catch {
-      // Proceed to WhatsApp even if background network drops
+    const waUrl = buildWaUrl(
+      cleanName,
+      cleanCity,
+      cleanPhone,
+      cleanInstitute,
+      cleanReason,
+      isFranchise,
+      selectedIntent.dashboardTag
+    );
+
+    const saved = await analyticsTracker.submitPartnerLead({
+      name: cleanName,
+      city: cleanCity,
+      phone: cleanPhone,
+      role: roleTag,
+      source: 'Assistant Chatbot Popup',
+      notes: structuredNotes,
+    });
+
+    submittingRef.current = false;
+    setIsSubmitting(false);
+
+    if (!saved) {
+      setSavedWaUrl(waUrl);
+      setSaveError(true);
+      return;
     }
 
     if (typeof window !== 'undefined') {
@@ -306,37 +400,13 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
 
     if (onLeadSubmitted) onLeadSubmitted();
 
-    const waText = isFranchise
-      ? [
-          `*New Franchise Inquiry (Chatbot - ${lang === 'en' ? 'EN' : 'Hinglish'})*`,
-          `*Name:* ${cleanName}`,
-          `*Institute / School:* ${cleanInstitute || 'New Center'}`,
-          `*City:* ${cleanCity}`,
-          `*Mobile:* ${cleanPhone}`,
-          `*Current Students:* ${students || 'N/A'}`,
-          `*Other Franchise Talk?:* ${otherTalk || 'N/A'}`,
-          `*Start Timeline:* ${timeline || 'N/A'}`,
-          `*Budget:* ${budget || 'N/A'}`,
-          `Please share ${BRAND_NAME} franchise details.`,
-        ].join('\n')
-      : [
-          `*New Website Inquiry (${selectedIntent.dashboardTag})*`,
-          `*Name:* ${cleanName}`,
-          `*City:* ${cleanCity}`,
-          `*Mobile:* ${cleanPhone}`,
-          cleanReason ? `*Message:* ${cleanReason}` : '',
-          `Please contact me.`,
-        ]
-          .filter(Boolean)
-          .join('\n');
-
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
-
+    // Only franchise leads trigger Google Ads conversion + GA4 generate_lead
     if (isFranchise) {
-      sendEnquiryAndOpenWhatsApp(waUrl);
-    } else {
-      window.open(waUrl, '_blank');
+      trackFranchiseLeadConversion('chatbot');
     }
+
+    setSavedWaUrl(waUrl);
+    openWhatsAppDirect(waUrl);
 
     const userSummary = isFranchise
       ? `${cleanName} · ${cleanInstitute || (lang === 'en' ? 'New Center' : 'Naya Center')} · ${cleanCity} · ${cleanPhone}`
@@ -353,19 +423,28 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
         id: makeId(),
         sender: 'bot',
         text: {
-          en: `Thank you ${cleanName}! Our team has received your details and WhatsApp is opening now. We will connect with you shortly!`,
-          hinglish: `Dhanyawad ${cleanName} ji! Aapki saari detail hamari team ko mil gayi hai aur WhatsApp khul raha hai. Hum jaldi aapse baat karenge!`,
+          en: 'Thank you! Our team will contact you soon.',
+          hinglish: 'Thank you! Our team will contact you soon.',
         },
       },
     ]);
 
     setStep('done');
-    setIsSubmitting(false);
   };
+
+  const currentFallbackWaUrl = buildWaUrl(
+    name.trim() || 'Partner',
+    city.trim() || 'Not specified',
+    normalizeIndianPhone(phone) || phone.trim() || 'Not specified',
+    institute.trim(),
+    reason.trim(),
+    selectedIntent?.isFranchise ?? true,
+    selectedIntent?.dashboardTag || 'Website Inquiry'
+  );
 
   return (
     <>
-      {/* Persistent Bottom-Left Launcher Pill */}
+      {/* Persistent Bottom-Left Launcher Pill (hidden while typing in a form on mobile) */}
       {!isOpen && (
         <motion.button
           type="button"
@@ -376,7 +455,9 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
             onOpen();
           }}
           aria-label="Open Franchise Chat Guide"
-          className="fixed bottom-[76px] md:bottom-8 left-3 md:left-8 z-[89] bg-[#002D62] hover:bg-blue-900 text-white border-2 border-[#D4AF37] rounded-full px-3.5 py-2.5 md:px-4 md:py-3 shadow-2xl flex items-center gap-2 transition-transform hover:scale-105 cursor-pointer"
+          className={`fixed bottom-[78px] md:bottom-8 left-3 md:left-8 z-[89] bg-[#002D62] hover:bg-blue-900 text-white border-2 border-[#D4AF37] rounded-full px-3.5 py-2.5 md:px-4 md:py-3 shadow-2xl items-center gap-2 transition-transform hover:scale-105 cursor-pointer ${
+            isPageInputFocused ? 'hidden md:flex' : 'flex'
+          }`}
         >
           <span className="relative flex h-6 w-6 rounded-full bg-white items-center justify-center shrink-0 overflow-hidden p-0.5">
             <img src="./favicon-64.png" alt="Q" className="h-full w-full object-contain" />
@@ -656,6 +737,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                   <form
                     onSubmit={(e) => void handleFinalSubmit(e)}
                     className="bg-white rounded-2xl border-2 border-[#D4AF37]/60 p-4 shadow-md space-y-2.5"
+                    noValidate
                   >
                     <div className="text-[11px] font-black uppercase tracking-wider text-[#002D62]">
                       {POPUP_COPY.contactHeading[lang]}
@@ -664,6 +746,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                     <div>
                       <input
                         type="text"
+                        autoComplete="name"
                         placeholder={POPUP_COPY.namePlaceholder[lang]}
                         value={name}
                         onChange={(e) => {
@@ -682,6 +765,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                     <div>
                       <input
                         type="text"
+                        autoComplete="organization"
                         placeholder={POPUP_COPY.institutePlaceholder[lang]}
                         value={institute}
                         onChange={(e) => setInstitute(e.target.value)}
@@ -692,6 +776,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                     <div>
                       <input
                         type="text"
+                        autoComplete="address-level2"
                         placeholder={POPUP_COPY.cityFieldPlaceholder[lang]}
                         value={city}
                         onChange={(e) => {
@@ -711,11 +796,11 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
+                        autoComplete="tel"
                         placeholder={POPUP_COPY.phonePlaceholder[lang]}
                         value={phone}
                         onChange={(e) => {
-                          setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                          setPhone(sanitizePhoneDraft(e.target.value));
                           if (formErrors.phone) setFormErrors((p) => ({ ...p, phone: '' }));
                         }}
                         className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
@@ -727,16 +812,59 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                       )}
                     </div>
 
+                    {saveError && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-2.5 space-y-2 text-[11px]">
+                        <div className="flex items-start gap-1.5 text-red-700 font-bold">
+                          <AlertCircle size={13} className="shrink-0 mt-0.5" />
+                          <span>Could not save right now. Please try again or reach us directly:</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <a
+                            href={savedWaUrl || currentFallbackWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => trackSimpleEvent('whatsapp_click')}
+                            className="flex-1 py-1.5 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1"
+                          >
+                            <MessageCircle size={12} /> WhatsApp
+                          </a>
+                          <a
+                            href={`tel:${CALL_NUMBER}`}
+                            onClick={() => trackSimpleEvent('call_click')}
+                            className="flex-1 py-1.5 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1"
+                          >
+                            <Phone size={12} /> Call
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
                       disabled={isSubmitting}
                       className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
                     >
-                      <MessageCircle size={15} />
+                      {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />}
                       {isSubmitting
                         ? POPUP_COPY.submitFranchiseLoading[lang]
                         : POPUP_COPY.submitFranchise[lang]}
                     </button>
+                    <p className="text-[10px] text-slate-500 text-center leading-snug">
+                      By submitting, you agree to be contacted about the franchise.{' '}
+                      <a
+                        href="/privacy"
+                        onClick={(e) => {
+                          if (onOpenPrivacy) {
+                            e.preventDefault();
+                            onClose();
+                            onOpenPrivacy();
+                          }
+                        }}
+                        className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                      >
+                        Privacy Policy
+                      </a>
+                    </p>
                   </form>
                 )}
 
@@ -745,6 +873,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                   <form
                     onSubmit={(e) => void handleFinalSubmit(e)}
                     className="bg-white rounded-2xl border border-slate-300 p-4 shadow-md space-y-2.5"
+                    noValidate
                   >
                     <div className="text-[11px] font-black uppercase tracking-wider text-[#002D62]">
                       {selectedIntent?.dashboardTag || POPUP_COPY.contactHeading[lang]}
@@ -753,6 +882,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                     <div>
                       <input
                         type="text"
+                        autoComplete="name"
                         placeholder={POPUP_COPY.namePlaceholder[lang]}
                         value={name}
                         onChange={(e) => {
@@ -771,6 +901,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                     <div>
                       <input
                         type="text"
+                        autoComplete="address-level2"
                         placeholder={POPUP_COPY.cityFieldPlaceholder[lang]}
                         value={city}
                         onChange={(e) => {
@@ -790,11 +921,11 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
+                        autoComplete="tel"
                         placeholder={POPUP_COPY.phonePlainPlaceholder[lang]}
                         value={phone}
                         onChange={(e) => {
-                          setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                          setPhone(sanitizePhoneDraft(e.target.value));
                           if (formErrors.phone) setFormErrors((p) => ({ ...p, phone: '' }));
                         }}
                         className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#002D62]"
@@ -816,16 +947,59 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                       />
                     </div>
 
+                    {saveError && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-2.5 space-y-2 text-[11px]">
+                        <div className="flex items-start gap-1.5 text-red-700 font-bold">
+                          <AlertCircle size={13} className="shrink-0 mt-0.5" />
+                          <span>Could not save right now. Please try again or reach us directly:</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <a
+                            href={savedWaUrl || currentFallbackWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => trackSimpleEvent('whatsapp_click')}
+                            className="flex-1 py-1.5 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1"
+                          >
+                            <MessageCircle size={12} /> WhatsApp
+                          </a>
+                          <a
+                            href={`tel:${CALL_NUMBER}`}
+                            onClick={() => trackSimpleEvent('call_click')}
+                            className="flex-1 py-1.5 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1"
+                          >
+                            <Phone size={12} /> Call
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
                       disabled={isSubmitting}
                       className="w-full py-3 bg-[#002D62] hover:bg-blue-900 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
                     >
-                      <MessageCircle size={15} />
+                      {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />}
                       {isSubmitting
                         ? POPUP_COPY.submitOtherLoading[lang]
                         : POPUP_COPY.submitOther[lang]}
                     </button>
+                    <p className="text-[10px] text-slate-500 text-center leading-snug">
+                      By submitting, you agree to be contacted about the franchise.{' '}
+                      <a
+                        href="/privacy"
+                        onClick={(e) => {
+                          if (onOpenPrivacy) {
+                            e.preventDefault();
+                            onClose();
+                            onOpenPrivacy();
+                          }
+                        }}
+                        className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                      >
+                        Privacy Policy
+                      </a>
+                    </p>
                   </form>
                 )}
 
@@ -834,11 +1008,20 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center space-y-2.5">
                     <CheckCircle2 size={30} className="text-emerald-600 mx-auto" />
                     <div className="text-sm font-black text-emerald-900">
-                      {POPUP_COPY.doneTitle[lang]}
+                      Thank you! Our team will contact you soon.
                     </div>
                     <p className="text-xs text-emerald-800 leading-relaxed">
                       {POPUP_COPY.doneDesc[lang]}
                     </p>
+                    <a
+                      href={savedWaUrl || currentFallbackWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackSimpleEvent('whatsapp_click')}
+                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5"
+                    >
+                      <MessageCircle size={14} /> Continue on WhatsApp
+                    </a>
                     <button
                       type="button"
                       onClick={onClose}

@@ -20,7 +20,7 @@ interface PrivacyPolicyPageProps {
 }
 
 const PRIVACY_EMAIL = 'eduquantumkota@gmail.com';
-const LAST_UPDATED = 'December 19, 2026';
+const LAST_UPDATED = 'December 22, 2026';
 
 const TOC_SECTIONS = [
   { id: 'section-1', num: '01', title: 'Scope & Legal Entity' },
@@ -97,13 +97,16 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             />
           </a>
           <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenFranchise}
+            <a
+              href="/franchise"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenFranchise();
+              }}
               className="hidden sm:inline-flex text-xs font-bold text-[#002D62] hover:text-[#D4AF37] transition-colors whitespace-nowrap"
             >
               Franchise Models
-            </button>
+            </a>
             <button
               type="button"
               onClick={onBackHome}
@@ -173,10 +176,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     Enquiry Forms
                   </td>
                   <td className="py-3.5 px-5 align-top">
-                    Full Name, Target City / District, 10-digit WhatsApp Number, Partner Role, selected Model (Advance / Premium), source form, and language.
+                    Full Name, Target City / District, 10-digit WhatsApp Number, Partner Role, selected Model (Advance / Premium), optional chatbot answers, source form, language, and ad click ID / campaign parameters (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">gclid</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">gbraid</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">wbraid</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">utm_*</code>).
                   </td>
                   <td className="py-3.5 px-5 align-top">
-                    Territory availability review, fee-structure sharing on request, and WhatsApp follow-up. Stored in Google Cloud Firestore (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">leads</code>).
+                    Territory availability review, fee-structure sharing on request, campaign attribution, and WhatsApp follow-up. Stored in Google Cloud Firestore (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">leads</code>).
                   </td>
                 </tr>
                 <tr className="bg-slate-50/50">
@@ -195,10 +198,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     Browser Storage
                   </td>
                   <td className="py-3.5 px-5 align-top">
-                    <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">preferredLang</code> and <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">modalShown2026</code>.
+                    <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">preferredLang</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">modalShown2026</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">eq_lead_submitted</code>, and session-scoped ad attribution (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">sessionStorage</code>).
                   </td>
                   <td className="py-3.5 px-5 align-top">
-                    Stored locally on your device to remember your display language and avoid repeating the exit-intent modal.
+                    Remembers your display language, suppresses repeat popups after form interaction/submission, and preserves ad click ID and campaign tags while moving between pages during a visit.
                   </td>
                 </tr>
                 <tr className="bg-slate-50/50">
@@ -206,10 +209,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     Ads & Tagging
                   </td>
                   <td className="py-3.5 px-5 align-top">
-                    Google Ads Tag (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">AW-17935729584</code>), Google Tag Manager (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">GTM-T4NSZZD2</code>), and form-submission conversion event.
+                    Google Ads Tag (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">AW-17935729584</code>), Google Tag Manager (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">GTM-T4NSZZD2</code>), and GA4 events (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">G-ELNDDGV1CC</code>).
                   </td>
                   <td className="py-3.5 px-5 align-top">
-                    Measures advertising effectiveness only when a valid enquiry form is submitted (not on page load).
+                    Google Ads conversion fires only after a franchise enquiry is saved successfully. Non-personal GA4 events measure WhatsApp clicks, call clicks, and PDF downloads.
                   </td>
                 </tr>
                 <tr>
@@ -352,11 +355,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <strong>Territory Exclusivity & Fee Sheet Modal</strong> (Exit-Intent Popup): Full Name, Target City / District, and 10-digit WhatsApp Mobile Number, plus your preference regarding downloading the 2027–28 Proposal PDF.
                 </li>
                 <li>
-                  <strong>Franchise Page Enquiry Form</strong> (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">?page=franchise</code>): Full Name, Target City / District, 10-digit WhatsApp Mobile Number, Partner Role, and preferred model format (Premium Model or Advance Model).
+                  <strong>Franchise Page Enquiry Form</strong> (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">/franchise</code>): Full Name, Target City / District, 10-digit WhatsApp Mobile Number, Partner Role, and preferred model format (Premium Model or Advance Model).
+                </li>
+                <li>
+                  <strong>Franchise Guide Chatbot Popup</strong> (opened manually via the chat button): Enquiry category (Franchise, Job Seeker, Student/Parent, or Other), optional institute/school name, current student count, prior franchise discussions, launch timeline, approximate budget, Full Name, City, and 10-digit mobile number.
                 </li>
               </ul>
               <p>
-                Along with these submitted fields, our system attaches contextual metadata to help our onboarding team respond accurately: the entry-point form name, your active website language (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">en</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">hi</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">mr</code>, or <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">gu</code>), an anonymous visit session identifier, maximum scroll depth reached, list of sections viewed prior to submission, and server timestamps.
+                Along with these submitted fields, our system attaches contextual metadata to help our onboarding team respond accurately: the entry-point form name, your active website language (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">en</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">hi</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">mr</code>, or <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">gu</code>), an anonymous visit session identifier, maximum scroll depth reached, list of sections viewed prior to submission, ad click ID and campaign information captured on landing (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">gclid</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">gbraid</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">wbraid</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">utm_source</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">utm_medium</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">utm_campaign</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">utm_term</code>, and <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">utm_content</code> stored compactly in the enquiry <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">notes</code> field), and server timestamps.
               </p>
               <p>
                 <strong>Admin Authentication Data:</strong> Authorized internal team members accessing the private Admin Dashboard authenticate via Google Sign-In (verified email address, account UID, and display name stored in an access-restricted <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">admins</code> directory). Regular website visitors are never required to create an account or log in.
@@ -407,14 +413,17 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 Browser Local Storage & Third-Party Cookies
               </h2>
               <p>
-                Our application directly sets two lightweight entries in your browser&apos;s <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">localStorage</code>:
+                Our application directly sets lightweight entries in your browser&apos;s <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">localStorage</code> and <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">sessionStorage</code>:
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
                   <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">preferredLang</code>: Saves your chosen language (English, Hindi, Marathi, or Gujarati) so the site opens in the same language on your next visit.
                 </li>
                 <li>
-                  <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">modalShown2026</code>: Records that the exit-intent Territory Exclusivity popup has already been displayed once in your browser so it does not repeatedly interrupt you.
+                  <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">modalShown2026</code> &amp; <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">eq_lead_submitted</code>: Records that the exit-intent popup has already been displayed or a lead has been submitted so popups do not interrupt you.
+                </li>
+                <li>
+                  <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">eq_ad_attribution_v1</code> (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">sessionStorage</code>): Temporarily holds ad click IDs and UTM campaign parameters for the current browser tab visit (each capped at 200 characters) so they are preserved while navigating between pages and stored with an enquiry if you submit one.
                 </li>
               </ul>
               <p>
@@ -440,11 +449,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <strong>Google Ads Global Site Tag (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">AW-17935729584</code>)</strong> and <strong>Google Tag Manager (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">GTM-T4NSZZD2</code>)</strong> loaded via <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">googletagmanager.com</code>.
                 </li>
                 <li>
-                  <strong>Conversion Event Tracking (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">AW-17935729584/N8wDCIW_oM8dELCHtuhC</code>):</strong> Fired exclusively when a visitor validly submits an enquiry form or clicks through to initiate a WhatsApp enquiry (never fired on initial page load). A short callback window (up to 2 seconds) allows the conversion signal to transmit reliably before redirecting the browser tab to WhatsApp.
+                  <strong>Google Ads Conversion (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">AW-17935729584/N8wDCIW_oM8dELCHtuhC</code>) &amp; GA4 Lead Event (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">generate_lead</code>):</strong> Fired once per lead strictly <em>after</em> a franchise enquiry is saved successfully to our database. Non-franchise enquiries (such as job seeker, student/parent, or general queries) and plain WhatsApp button clicks do not trigger the Google Ads conversion event.
+                </li>
+                <li>
+                  <strong>Interaction Events (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">G-ELNDDGV1CC</code>):</strong> Standard non-personal GA4 events track <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">whatsapp_click</code>, <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">call_click</code>, and <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">proposal_download</code> actions.
                 </li>
               </ul>
               <p>
-                We do not send your raw name, phone number, or city string inside our Google Ads conversion event payload (it sends only the conversion label, nominal value, and currency <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">INR</code>). You may manage personalized advertising preferences via your Google Ad Settings or opt out using browser-level ad blockers.
+                We do not send your name, phone number, or city inside URLs, Google Analytics events, or Google Ads conversion payloads (only the conversion label, nominal value, currency <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">INR</code>, and <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">form_name</code> are transmitted). You may manage personalized advertising preferences via your Google Ad Settings or opt out using browser-level ad blockers.
               </p>
             </section>
 
@@ -646,20 +658,26 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             © 2026 {LEGAL_ENTITY_NAME}. All Rights Reserved.
           </p>
           <div className="flex items-center gap-5 font-bold">
-            <button
-              type="button"
-              onClick={onBackHome}
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onBackHome();
+              }}
               className="text-slate-300 hover:text-[#D4AF37] transition-colors"
             >
               Home
-            </button>
-            <button
-              type="button"
-              onClick={onOpenFranchise}
+            </a>
+            <a
+              href="/franchise"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenFranchise();
+              }}
               className="text-slate-300 hover:text-[#D4AF37] transition-colors"
             >
               Franchise Models & FAQ
-            </button>
+            </a>
           </div>
         </div>
       </footer>

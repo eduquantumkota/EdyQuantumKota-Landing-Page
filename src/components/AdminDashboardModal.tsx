@@ -163,6 +163,17 @@ function isNonFranchiseRole(role?: string): boolean {
   return NON_FRANCHISE_TAGS.some((tag) => lower.startsWith(tag));
 }
 
+const ATTRIBUTION_NOTE_KEYS = new Set([
+  'gclid',
+  'gbraid',
+  'wbraid',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+]);
+
 const STRUCTURED_KEYS = new Set([
   'type',
   'institute',
@@ -171,6 +182,7 @@ const STRUCTURED_KEYS = new Set([
   'timeline',
   'budget',
   'reason',
+  ...ATTRIBUTION_NOTE_KEYS,
 ]);
 
 function parseStructuredNotes(notes?: string): {
@@ -186,6 +198,7 @@ function parseStructuredNotes(notes?: string): {
     .filter(Boolean);
   const pairs: { label: string; value: string }[] = [];
   let matchedKnown = 0;
+  let matchedAttribution = 0;
 
   for (const chunk of chunks) {
     const colonIdx = chunk.indexOf(':');
@@ -193,15 +206,19 @@ function parseStructuredNotes(notes?: string): {
       const label = chunk.slice(0, colonIdx).trim();
       const value = chunk.slice(colonIdx + 1).trim();
       if (label && value) {
-        if (STRUCTURED_KEYS.has(label.toLowerCase())) {
+        const lower = label.toLowerCase();
+        if (STRUCTURED_KEYS.has(lower)) {
           matchedKnown += 1;
+        }
+        if (ATTRIBUTION_NOTE_KEYS.has(lower)) {
+          matchedAttribution += 1;
         }
         pairs.push({ label, value });
       }
     }
   }
 
-  return { pairs, isStructured: matchedKnown >= 2 };
+  return { pairs, isStructured: matchedKnown >= 2 || matchedAttribution >= 1 };
 }
 
 export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({

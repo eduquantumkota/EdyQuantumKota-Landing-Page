@@ -12,7 +12,7 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { SIP_MATRIX_ROWS, OPERATIONAL_UNITS, MatrixValue } from '../constants/franchiseData';
-import schoolSeminarImg from '../assets/images/school_seminar_clean_1797582557366.jpg';
+import schoolSeminarImg from '../assets/images/school_seminar_clean_1797582557366.webp';
 import { analyticsTracker } from '../lib/analyticsTracker';
 
 interface SipComparisonSectionProps {
@@ -367,6 +367,10 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                 <img
                   src={schoolSeminarImg}
                   alt="EduQuantum Kota School Career Seminar and Admission Launch Event"
+                  width={1200}
+                  height={900}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

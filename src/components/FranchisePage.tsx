@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,7 +8,11 @@ import {
   ShieldCheck,
   Trophy,
   MapPin,
-  Phone
+  Phone,
+  MessageCircle,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import {
   BRAND_NAME,
@@ -16,11 +20,16 @@ import {
   LEGAL_ENTITY_NAME,
   LOGO_URL,
   WHATSAPP_NUMBER,
-  CALL_NUMBER
+  CALL_NUMBER,
 } from '../constants/faculties';
 import { SIP_MATRIX_ROWS, MatrixValue } from '../constants/franchiseData';
 import { analyticsTracker } from '../lib/analyticsTracker';
-import { sendEnquiryAndOpenWhatsApp } from '../utils/whatsappConversion';
+import { normalizeIndianPhone, sanitizePhoneDraft } from '../utils/phone';
+import {
+  trackFranchiseLeadConversion,
+  trackSimpleEvent,
+  openWhatsAppDirect,
+} from '../utils/whatsappConversion';
 
 interface FranchisePageProps {
   onBackHome: () => void;
@@ -75,36 +84,74 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [mobileModel, setMobileModel] = useState<'premium' | 'advance'>('premium');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<'idle' | 'success' | 'error'>('idle');
+  const [savedWaUrl, setSavedWaUrl] = useState('');
+  const submittingRef = useRef(false);
+
+  const normalizedPhone = useMemo(() => normalizeIndianPhone(formData.phone), [formData.phone]);
 
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
     if (!formData.name || formData.name.trim().length < 2) e.name = 'Enter full name';
     if (!formData.city || formData.city.trim().length < 2) e.city = 'Enter city';
-    if (!formData.phone || !/^\d{10}$/.test(formData.phone)) e.phone = 'Enter 10-digit number';
+    if (!normalizedPhone) e.phone = 'Enter valid 10-digit Indian mobile number';
     return e;
-  }, [formData]);
+  }, [formData.name, formData.city, normalizedPhone]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const buildWaUrl = (cleanName: string, cleanCity: string, cleanPhone: string) => {
+    const msg = encodeURIComponent(
+      `*2027–28 Franchise Page Enquiry*\n*Name:* ${cleanName}\n*City:* ${cleanCity}\n*Role:* ${formData.role}\n*Model:* ${formData.model}\n*Phone:* ${cleanPhone}\nPlease share the ${BRAND_NAME} fee structure and partnership details.`
+    );
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (Object.keys(errors).length > 0) {
+    if (submittingRef.current || isSubmitting) return;
+
+    if (Object.keys(errors).length > 0 || !normalizedPhone) {
       setTouched({ name: true, city: true, phone: true });
       return;
     }
 
-    void analyticsTracker.submitPartnerLead({
-      name: formData.name,
-      city: formData.city,
-      phone: formData.phone,
+    const cleanName = formData.name.trim();
+    const cleanCity = formData.city.trim();
+    const cleanPhone = normalizedPhone;
+    const waUrl = buildWaUrl(cleanName, cleanCity, cleanPhone);
+
+    setSubmitState('idle');
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
+    const saved = await analyticsTracker.submitPartnerLead({
+      name: cleanName,
+      city: cleanCity,
+      phone: cleanPhone,
       role: `${formData.role} (${formData.model})`,
       source: 'Franchise Page Enquiry Form',
     });
 
-    const msg = encodeURIComponent(
-      `*2027–28 Franchise Page Enquiry*\n*Name:* ${formData.name.trim()}\n*City:* ${formData.city.trim()}\n*Role:* ${formData.role}\n*Model:* ${formData.model}\n*Phone:* ${formData.phone}\nPlease share the ${BRAND_NAME} fee structure and partnership details.`
-    );
-    analyticsTracker.trackAction('Clicked WhatsApp Inquiry (Franchise Page)');
-    sendEnquiryAndOpenWhatsApp(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`);
+    submittingRef.current = false;
+    setIsSubmitting(false);
+
+    if (!saved) {
+      setSavedWaUrl(waUrl);
+      setSubmitState('error');
+      return;
+    }
+
+    trackFranchiseLeadConversion('franchise_page');
+    setSavedWaUrl(waUrl);
+    setSubmitState('success');
+    openWhatsAppDirect(waUrl);
   };
+
+  const fallbackWaUrl = buildWaUrl(
+    formData.name.trim() || 'Partner',
+    formData.city.trim() || 'Not specified',
+    normalizedPhone || formData.phone.trim() || 'Not specified'
+  );
 
   const getInputClass = (field: string) => {
     if (!touched[field]) return 'border-slate-200 focus:border-[#D4AF37]';
@@ -134,7 +181,10 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
           <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
             <a
               href={`tel:${CALL_NUMBER}`}
-              onClick={() => analyticsTracker.trackAction('Clicked Call Button (Franchise Page)')}
+              onClick={() => {
+                analyticsTracker.trackAction('Clicked Call Button (Franchise Page)');
+                trackSimpleEvent('call_click');
+              }}
               className="inline-flex items-center gap-1.5 bg-emerald-600 text-white px-3.5 py-2 rounded-full text-xs font-black hover:bg-emerald-700 transition-colors whitespace-nowrap"
             >
               <Phone size={14} /> Call Now
@@ -174,66 +224,160 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
 
           <div className="lg:col-span-5 w-full">
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-t-[6px] border-[#D4AF37] text-slate-900">
-              <h2 className="text-2xl font-brand font-black text-[#002D62] mb-1">
-                Franchise Enquiry Form
-              </h2>
-              <p className="text-xs text-slate-500 mb-5">
-                Clear fee structure shared on request via WhatsApp after territory check.
-              </p>
-              <form onSubmit={handleSubmit} className="space-y-3.5">
-                <input
-                  type="text"
-                  required
-                  placeholder="Full Name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none text-sm font-semibold ${getInputClass('name')}`}
-                />
-                <input
-                  type="text"
-                  required
-                  placeholder="City / District"
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none text-sm font-semibold ${getInputClass('city')}`}
-                />
-                <input
-                  type="tel"
-                  required
-                  placeholder="10-Digit WhatsApp Number"
-                  value={formData.phone}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })
-                  }
-                  className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none text-sm font-semibold tabular-nums ${getInputClass('phone')}`}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <select
-                    value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full px-3 py-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-xs sm:text-sm"
+              {submitState === 'success' ? (
+                <div className="text-center py-6 space-y-4">
+                  <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                    <CheckCircle2 size={34} />
+                  </div>
+                  <h2 className="text-2xl font-brand font-black text-[#002D62]">
+                    Thank you! Our team will contact you soon.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Your enquiry for {formData.city.trim()} has been received.
+                  </p>
+                  <a
+                    href={savedWaUrl || fallbackWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackSimpleEvent('whatsapp_click')}
+                    className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-colors"
                   >
-                    <option value="School Owner">School Owner</option>
-                    <option value="Coaching Owner">Coaching Owner</option>
-                    <option value="Investor">Investor</option>
-                    <option value="Teacher">Senior Teacher</option>
-                  </select>
-                  <select
-                    value={formData.model}
-                    onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                    className="w-full px-3 py-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-xs sm:text-sm"
-                  >
-                    <option value="Premium Model">Premium Model</option>
-                    <option value="Advance Model">Advance Model</option>
-                  </select>
+                    <MessageCircle size={17} /> Continue on WhatsApp
+                  </a>
                 </div>
-                <button
-                  type="submit"
-                  className="w-full bg-[#002D62] text-white font-black py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2 text-sm"
-                >
-                  Request City Fee & Availability <ArrowRight size={17} />
-                </button>
-              </form>
+              ) : (
+                <>
+                  <h2 className="text-2xl font-brand font-black text-[#002D62] mb-1">
+                    Franchise Enquiry Form
+                  </h2>
+                  <p className="text-xs text-slate-500 mb-5">
+                    Clear fee structure shared on request via WhatsApp after territory check.
+                  </p>
+                  <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5" noValidate>
+                    <div>
+                      <input
+                        type="text"
+                        required
+                        autoComplete="name"
+                        placeholder="Full Name"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none text-sm font-semibold ${getInputClass('name')}`}
+                      />
+                      {touched.name && errors.name && (
+                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.name}</p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        type="text"
+                        required
+                        autoComplete="address-level2"
+                        placeholder="City / District"
+                        value={formData.city}
+                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                        className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none text-sm font-semibold ${getInputClass('city')}`}
+                      />
+                      {touched.city && errors.city && (
+                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.city}</p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        required
+                        placeholder="10-Digit WhatsApp Number"
+                        value={formData.phone}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: sanitizePhoneDraft(e.target.value) })
+                        }
+                        className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none text-sm font-semibold tabular-nums ${getInputClass('phone')}`}
+                      />
+                      {touched.phone && errors.phone && (
+                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.phone}</p>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <select
+                        value={formData.role}
+                        onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                        className="w-full px-3 py-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-xs sm:text-sm"
+                      >
+                        <option value="School Owner">School Owner</option>
+                        <option value="Coaching Owner">Coaching Owner</option>
+                        <option value="Investor">Investor</option>
+                        <option value="Teacher">Senior Teacher</option>
+                      </select>
+                      <select
+                        value={formData.model}
+                        onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                        className="w-full px-3 py-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-xs sm:text-sm"
+                      >
+                        <option value="Premium Model">Premium Model</option>
+                        <option value="Advance Model">Advance Model</option>
+                      </select>
+                    </div>
+
+                    {submitState === 'error' && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 space-y-2.5 text-xs">
+                        <div className="flex items-start gap-2 text-red-700 font-bold">
+                          <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                          <span>Could not save your enquiry right now. Please try again or contact us directly:</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <a
+                            href={savedWaUrl || fallbackWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => trackSimpleEvent('whatsapp_click')}
+                            className="flex-1 py-2 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                          >
+                            <MessageCircle size={14} /> WhatsApp
+                          </a>
+                          <a
+                            href={`tel:${CALL_NUMBER}`}
+                            onClick={() => trackSimpleEvent('call_click')}
+                            className="flex-1 py-2 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                          >
+                            <Phone size={14} /> Call
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full bg-[#002D62] disabled:opacity-60 text-white font-black py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2 text-sm"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 size={17} className="animate-spin" /> Submitting...
+                        </>
+                      ) : (
+                        <>
+                          Request City Fee & Availability <ArrowRight size={17} />
+                        </>
+                      )}
+                    </button>
+                    <p className="text-[11px] text-slate-500 text-center leading-snug">
+                      By submitting, you agree to be contacted about the franchise.{' '}
+                      <a
+                        href="/privacy"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onOpenPrivacy();
+                        }}
+                        className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                      >
+                        Privacy Policy
+                      </a>
+                    </p>
+                  </form>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -383,20 +527,26 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-5 self-start md:self-center">
-              <button
-                type="button"
-                onClick={onOpenPrivacy}
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenPrivacy();
+                }}
                 className="text-xs font-black text-slate-300 hover:text-[#D4AF37] transition-colors"
               >
                 Privacy Policy
-              </button>
-              <button
-                type="button"
-                onClick={onBackHome}
+              </a>
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onBackHome();
+                }}
                 className="text-xs font-black text-white hover:text-[#D4AF37] transition-colors"
               >
                 Return to Home Page
-              </button>
+              </a>
             </div>
           </div>
           <p className="text-xs leading-relaxed text-slate-400">

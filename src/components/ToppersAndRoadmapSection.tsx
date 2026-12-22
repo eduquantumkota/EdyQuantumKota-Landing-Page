@@ -7,7 +7,7 @@ import {
   LAUNCH_ROADMAP
 } from '../constants/franchiseData';
 import { IndiaNetworkMap } from './IndiaNetworkMap';
-import partnerReceptionImg from '../assets/images/partner_reception_clean_1797582558292.jpg';
+import partnerReceptionImg from '../assets/images/partner_reception_clean_1797582558292.webp';
 import { analyticsTracker } from '../lib/analyticsTracker';
 
 interface ToppersAndRoadmapSectionProps {
@@ -192,6 +192,10 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
                   <img
                     src={partnerReceptionImg}
                     alt="EduQuantum Kota Partner Center Reception and Parent Counseling Cabin"
+                    width={1200}
+                    height={675}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
