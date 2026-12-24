@@ -182,6 +182,10 @@ const STRUCTURED_KEYS = new Set([
   'timeline',
   'budget',
   'reason',
+  'call time',
+  'calc',
+  'near',
+  'track',
   ...ATTRIBUTION_NOTE_KEYS,
 ]);
 

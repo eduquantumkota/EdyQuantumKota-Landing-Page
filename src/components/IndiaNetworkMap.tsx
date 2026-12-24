@@ -8,14 +8,15 @@ import {
   KOTA_HQ_COORDS,
 } from '../constants/indiaMapData';
 import { analyticsTracker } from '../lib/analyticsTracker';
+import { LeadGateContext, LeadGateExtraMeta } from '../utils/gateTypes';
 
 interface IndiaNetworkMapProps {
-  onPartnerInquire: (context: string) => void;
+  onOpenGate: (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => void;
 }
 
 const HUB_STATES = new Set(['Rajasthan', 'Maharashtra', 'Bihar', 'Telangana', 'Andhra Pradesh']);
 
-export const IndiaNetworkMap: React.FC<IndiaNetworkMapProps> = ({ onPartnerInquire }) => {
+export const IndiaNetworkMap: React.FC<IndiaNetworkMapProps> = ({ onOpenGate }) => {
   const [selectedCity, setSelectedCity] = useState<string>('Udgir');
   const activeLoc = NETWORK_CITIES.find((c) => c.city === selectedCity) || NETWORK_CITIES[2];
 
@@ -173,8 +174,9 @@ export const IndiaNetworkMap: React.FC<IndiaNetworkMapProps> = ({ onPartnerInqui
             <div className="text-xs text-slate-200">{activeLoc.highlight}</div>
           </div>
           <button
-            onClick={() => onPartnerInquire(`Nearby City Availability near ${activeLoc.city}`)}
-            className="px-4 py-2.5 bg-[#D4AF37] text-[#002D62] rounded-xl text-xs font-black hover:bg-amber-400 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-center"
+            type="button"
+            onClick={() => onOpenGate('city_check', { nearbyCity: activeLoc.city })}
+            className="px-4 py-2.5 bg-[#D4AF37] text-[#002D62] rounded-xl text-xs font-black hover:bg-amber-400 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-center cursor-pointer"
           >
             Check Nearby City <ArrowRight size={14} />
           </button>

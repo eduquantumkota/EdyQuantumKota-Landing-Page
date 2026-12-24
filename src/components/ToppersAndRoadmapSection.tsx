@@ -9,13 +9,14 @@ import {
 import { IndiaNetworkMap } from './IndiaNetworkMap';
 import partnerReceptionImg from '../assets/images/partner_reception_clean_1797582558292.webp';
 import { analyticsTracker } from '../lib/analyticsTracker';
+import { LeadGateContext, LeadGateExtraMeta } from '../utils/gateTypes';
 
 interface ToppersAndRoadmapSectionProps {
-  onPartnerInquire: (context: string) => void;
+  onOpenGate: (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => void;
 }
 
 export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> = ({
-  onPartnerInquire
+  onOpenGate
 }) => {
   const [resultTab, setResultTab] = useState<'neet' | 'jee'>('neet');
   const [showAllResults, setShowAllResults] = useState(false);
@@ -180,8 +181,9 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
                 </p>
                 <div className="pt-2">
                   <button
-                    onClick={() => onPartnerInquire('Launch Roadmap & City Availability')}
-                    className="px-6 py-3.5 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                    type="button"
+                    onClick={() => onOpenGate('screening')}
+                    className="px-6 py-3.5 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
                   >
                     Book Profile Screening <ArrowRight size={14} />
                   </button>
@@ -236,7 +238,7 @@ export const ToppersAndRoadmapSection: React.FC<ToppersAndRoadmapSectionProps> =
             </p>
           </div>
 
-          <IndiaNetworkMap onPartnerInquire={onPartnerInquire} />
+          <IndiaNetworkMap onOpenGate={onOpenGate} />
         </div>
       </section>
     </>

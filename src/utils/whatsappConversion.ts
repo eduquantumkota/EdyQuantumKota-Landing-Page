@@ -1,5 +1,6 @@
-export type LeadFormName = 'hero' | 'franchise_page' | 'exit_popup' | 'chatbot';
+export type LeadFormName = 'hero' | 'franchise_page' | 'lead_gate' | 'chatbot';
 export type SimpleGaEvent = 'whatsapp_click' | 'call_click' | 'proposal_download';
+export type GateGaEvent = 'gate_open' | 'gate_step2' | 'gate_close';
 
 const ADS_CONVERSION_SEND_TO = 'AW-17935729584/N8wDCIW_oM8dELCHtuhC';
 const GA4_MEASUREMENT_ID = 'G-ELNDDGV1CC';
@@ -41,6 +42,25 @@ export const trackSimpleEvent = (eventName: SimpleGaEvent): void => {
   try {
     window.gtag('event', eventName, {
       send_to: GA4_MEASUREMENT_ID,
+    });
+  } catch {
+    // Ignore tracking errors if blocked
+  }
+};
+
+/**
+ * Fires GA4-only funnel events for the shared LeadGateModal.
+ * Sends ONLY the context parameter; never fires Google Ads conversion or PII.
+ */
+export const trackGateEvent = (eventName: GateGaEvent, context: string): void => {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+    return;
+  }
+
+  try {
+    window.gtag('event', eventName, {
+      send_to: GA4_MEASUREMENT_ID,
+      context,
     });
   } catch {
     // Ignore tracking errors if blocked

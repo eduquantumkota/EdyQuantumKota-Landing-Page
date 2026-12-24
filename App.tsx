@@ -25,7 +25,10 @@ import {
   Lock,
   Phone,
   AlertCircle,
-  Loader2
+  Loader2,
+  Building2,
+  GraduationCap,
+  Briefcase
 } from 'lucide-react';
 
 import { FacultyList } from './src/components/FacultyList';
@@ -51,7 +54,7 @@ import {
 import { ProfitEstimator } from './src/components/ProfitEstimator';
 import { SipComparisonSection } from './src/components/SipComparisonSection';
 import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSection';
-import { LeadMagnetModal } from './src/components/LeadMagnetModal';
+import { LeadGateModal } from './src/components/LeadGateModal';
 import { FranchisePage } from './src/components/FranchisePage';
 import { PrivacyPolicyPage } from './src/components/PrivacyPolicyPage';
 import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.webp';
@@ -61,10 +64,22 @@ import { FranchiseAssistantPopup } from './src/components/FranchiseAssistantPopu
 import {
   trackFranchiseLeadConversion,
   trackSimpleEvent,
+  trackGateEvent,
   openWhatsAppDirect
 } from './src/utils/whatsappConversion';
 import { normalizeIndianPhone, sanitizePhoneDraft } from './src/utils/phone';
 import { applyPageSeo, AppRoute } from './src/utils/seo';
+import { getSharedCopy } from './src/constants/translations';
+import {
+  LeadGateContext,
+  LeadGateExtraMeta,
+  hasSubmittedLead,
+  markLeadSubmitted,
+  canShowReminder,
+  markReminderShown,
+  matchNetworkCity,
+  buildGateWhatsAppUrl
+} from './src/utils/gateTypes';
 
 const AdminDashboardModal = React.lazy(() =>
   import('./src/components/AdminDashboardModal').then((m) => ({ default: m.AdminDashboardModal }))
@@ -358,10 +373,21 @@ const App: React.FC = () => {
   const [currentLang, setCurrentLang] = useState(
     () => (typeof window !== 'undefined' ? localStorage.getItem('preferredLang') : null) || 'en'
   );
-  const [formData, setFormData] = useState({ name: '', city: '', phone: '', role: 'School Owner' });
+  const [formData, setFormData] = useState({ name: '', city: '', phone: '', role: '' });
+  const [heroStep, setHeroStep] = useState<1 | 2>(1);
+  const [heroStep1Error, setHeroStep1Error] = useState<'role' | 'city' | ''>('');
+  const [heroCityMatch, setHeroCityMatch] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [showLeadModal, setShowLeadModal] = useState(false);
+  const [gateState, setGateState] = useState<{
+    context: LeadGateContext;
+    extraMeta?: LeadGateExtraMeta;
+  } | null>(null);
+  const [showMobileReminder, setShowMobileReminder] = useState(false);
+  const [timeOnPageReached, setTimeOnPageReached] = useState(false);
+  const [scrollReached, setScrollReached] = useState(false);
+  const [isHeroFormVisible, setIsHeroFormVisible] = useState(true);
+  const [isAnyInputFocused, setIsAnyInputFocused] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -370,6 +396,28 @@ const App: React.FC = () => {
   const submittingRef = useRef(false);
   const hasTypedInFormRef = useRef(false);
   const hasSubmittedLeadRef = useRef(false);
+  const reminderTriggeredRef = useRef(false);
+
+  const openLeadGate = useCallback(
+    (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => {
+      if (hasSubmittedLeadRef.current || hasSubmittedLead()) {
+        if (context === 'proposal_pdf') {
+          analyticsTracker.trackAction('Opened Proposal PDF (Returning Lead)');
+          trackSimpleEvent('proposal_download');
+          window.open(PROPOSAL_PDF_URL, '_blank', 'noopener,noreferrer');
+        } else {
+          analyticsTracker.trackAction(`Opened WhatsApp Directly (${context})`);
+          trackSimpleEvent('whatsapp_click');
+          openWhatsAppDirect(buildGateWhatsAppUrl(context, { extraMeta }));
+        }
+        return;
+      }
+      setShowMobileReminder(false);
+      setGateState({ context, extraMeta });
+      trackGateEvent('gate_open', context);
+    },
+    []
+  );
 
   useEffect(() => {
     const onPopState = () => setActiveRoute(getActiveRoute());
@@ -394,33 +442,120 @@ const App: React.FC = () => {
         hasTypedInFormRef.current = true;
       }
     };
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        setIsAnyInputFocused(true);
+      }
+    };
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName;
+        setIsAnyInputFocused(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+      }, 120);
+    };
     document.addEventListener('input', markFormDirty, true);
     document.addEventListener('change', markFormDirty, true);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
     return () => {
       document.removeEventListener('input', markFormDirty, true);
       document.removeEventListener('change', markFormDirty, true);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+
+  // Track visibility of hero enquiry form to hide mobile chat launcher while visible
+  useEffect(() => {
+    if (activeRoute !== 'home' || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setIsHeroFormVisible(false);
+      return;
+    }
+    const el = document.getElementById('hero-form-card');
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsHeroFormVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activeRoute]);
+
+  // Track 40s timer and >50% scroll for gentle mobile reminder
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTimeOnPageReached(true), 40000);
+    const onScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0 && window.scrollY / docHeight > 0.5) {
+        setScrollReached(true);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
     };
   }, []);
 
   useEffect(() => {
+    if (
+      reminderTriggeredRef.current ||
+      !timeOnPageReached ||
+      !scrollReached ||
+      activeRoute !== 'home' ||
+      typeof window === 'undefined' ||
+      window.innerWidth >= 768 ||
+      gateState ||
+      showAssistant ||
+      showAdminModal ||
+      hasTypedInFormRef.current ||
+      isAnyInputFocused ||
+      hasSubmittedLeadRef.current ||
+      !canShowReminder()
+    ) {
+      return;
+    }
+    reminderTriggeredRef.current = true;
+    markReminderShown();
+    setShowMobileReminder(true);
+  }, [
+    timeOnPageReached,
+    scrollReached,
+    activeRoute,
+    gateState,
+    showAssistant,
+    showAdminModal,
+    isAnyInputFocused,
+  ]);
+
+  // Desktop exit-intent uses the shared LeadGateModal with the same 7-day cooldown
+  useEffect(() => {
     const handleMouseLeave = (e: MouseEvent) => {
       if (
         e.clientY <= 0 &&
+        window.innerWidth >= 768 &&
         activeRoute === 'home' &&
+        !gateState &&
         !showAssistant &&
         !showAdminModal &&
         !hasTypedInFormRef.current &&
         !hasSubmittedLeadRef.current &&
-        !localStorage.getItem('eq_lead_submitted') &&
-        !localStorage.getItem('modalShown2026')
+        canShowReminder()
       ) {
-        setShowLeadModal(true);
-        localStorage.setItem('modalShown2026', 'true');
+        markReminderShown();
+        openLeadGate('fee_structure');
       }
     };
     document.addEventListener('mouseleave', handleMouseLeave);
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
-  }, [activeRoute, showAssistant, showAdminModal]);
+  }, [activeRoute, gateState, showAssistant, showAdminModal, openLeadGate]);
 
   useEffect(() => {
     document.documentElement.lang = currentLang;
@@ -429,6 +564,18 @@ const App: React.FC = () => {
   const t = useMemo(
     () => ({ ...TRANSLATIONS.en, ...(TRANSLATIONS[currentLang] || {}) }),
     [currentLang]
+  );
+
+  const copy = useMemo(() => getSharedCopy(currentLang), [currentLang]);
+
+  const heroRoleOptions = useMemo(
+    () => [
+      { value: 'Coaching Owner', label: copy.role_coaching, Icon: Building2 },
+      { value: 'School Owner', label: copy.role_school, Icon: GraduationCap },
+      { value: 'Investor', label: copy.role_investor, Icon: Briefcase },
+      { value: 'Teacher / Educator', label: copy.role_teacher, Icon: BookOpen },
+    ],
+    [copy]
   );
 
   const centers = useMemo(
@@ -511,33 +658,6 @@ const App: React.FC = () => {
     openWhatsAppDirect(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`);
   }, []);
 
-  const handleDownloadProposal = useCallback(async (e?: React.MouseEvent) => {
-    if (e) e.preventDefault();
-    analyticsTracker.trackAction('Downloaded Proposal PDF');
-    trackSimpleEvent('proposal_download');
-    const filename = 'EduQuantum_Kota_Franchise_Proposal_2027_28.pdf';
-    try {
-      const response = await fetch(PROPOSAL_PDF_URL);
-      if (!response.ok) throw new Error('Fetch failed');
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1500);
-    } catch {
-      const link = document.createElement('a');
-      link.href = PROPOSAL_PDF_URL;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  }, []);
-
   const changeLang = useCallback((code: string) => {
     localStorage.setItem('preferredLang', code);
     setCurrentLang(code);
@@ -562,6 +682,22 @@ const App: React.FC = () => {
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
   };
 
+  const handleHeroStep1Next = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.role) {
+      setHeroStep1Error('role');
+      return;
+    }
+    const cleanCity = formData.city.trim();
+    if (cleanCity.length < 2) {
+      setHeroStep1Error('city');
+      return;
+    }
+    setHeroStep1Error('');
+    setHeroCityMatch(matchNetworkCity(cleanCity));
+    setHeroStep(2);
+  };
+
   const handleWhatsAppForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingRef.current || isSubmitting) return;
@@ -584,7 +720,7 @@ const App: React.FC = () => {
       name: cleanName,
       city: cleanCity,
       phone: cleanPhone,
-      role: formData.role,
+      role: formData.role || 'Coaching Owner',
       source: 'Hero Enquiry Form',
     });
 
@@ -598,7 +734,9 @@ const App: React.FC = () => {
     }
 
     hasSubmittedLeadRef.current = true;
-    setShowLeadModal(false);
+    markLeadSubmitted();
+    setGateState(null);
+    setShowMobileReminder(false);
     trackFranchiseLeadConversion('hero');
     setSavedWaUrl(waUrl);
     setSubmitState('success');
@@ -632,10 +770,36 @@ const App: React.FC = () => {
 
   if (activeRoute === 'franchise') {
     return (
-      <FranchisePage
-        onBackHome={() => navigateTo('home')}
-        onOpenPrivacy={() => navigateTo('privacy')}
-      />
+      <>
+        <FranchisePage
+          onBackHome={() => navigateTo('home')}
+          onOpenPrivacy={() => navigateTo('privacy')}
+          lang={currentLang}
+          onOpenGate={openLeadGate}
+          onLeadSubmitted={() => {
+            hasSubmittedLeadRef.current = true;
+            markLeadSubmitted();
+          }}
+        />
+        <AnimatePresence>
+          {gateState && (
+            <LeadGateModal
+              context={gateState.context}
+              extraMeta={gateState.extraMeta}
+              lang={currentLang}
+              onClose={() => setGateState(null)}
+              onOpenPrivacy={() => {
+                setGateState(null);
+                navigateTo('privacy');
+              }}
+              onLeadSubmitted={() => {
+                hasSubmittedLeadRef.current = true;
+                markLeadSubmitted();
+              }}
+            />
+          )}
+        </AnimatePresence>
+      </>
     );
   }
 
@@ -712,19 +876,17 @@ const App: React.FC = () => {
 
             {/* Zone 3: Proposal Download & Apply */}
             <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              <a
-                href={PROPOSAL_PDF_URL}
-                download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
-                onClick={handleDownloadProposal}
+              <button
+                type="button"
+                onClick={() => openLeadGate('proposal_pdf')}
                 className="hidden sm:inline-flex items-center gap-1.5 text-[#002D62] font-black text-xs hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Download size={15} /> {t.nav_download}
-              </a>
+              </button>
               <button
-                onClick={() =>
-                  openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want to apply for an EduQuantum Kota 2027–28 Franchise Center.`)
-                }
-                className="bg-[#002D62] text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-black text-[11px] sm:text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
+                type="button"
+                onClick={() => openLeadGate('apply')}
+                className="bg-[#002D62] text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-black text-[11px] sm:text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {t.nav_apply}
               </button>
@@ -733,80 +895,89 @@ const App: React.FC = () => {
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section id="top" className="bg-luxury text-white pt-10 pb-14 lg:pt-24 lg:pb-28 overflow-hidden relative">
-        <div className="container mx-auto px-4 max-w-7xl relative z-10 grid lg:grid-cols-12 gap-8 lg:gap-14 items-center">
-          <div className="lg:col-span-7 text-center lg:text-left">
-            <p className="inline-flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3.5">
-              <Trophy size={14} className="shrink-0" /> {t.hero_badge}
-            </p>
+      {/* Hero Section (Mobile: Headline + short desc -> 2-step form -> extras; Desktop: classic 2-col layout) */}
+      <section id="top" className="bg-luxury text-white pt-7 pb-12 lg:pt-24 lg:pb-28 overflow-hidden relative">
+        <div className="container mx-auto px-4 max-w-7xl relative z-10 flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-14 lg:items-center">
+          <div className="contents lg:block lg:col-span-7 lg:text-left">
+            <div className="order-1 text-center lg:text-left">
+              <p className="inline-flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2.5 lg:mb-3.5">
+                <Trophy size={14} className="shrink-0" /> {t.hero_badge}
+              </p>
 
-            <h1 className="text-[32px] sm:text-5xl lg:text-7xl font-brand font-black leading-[1.1] mb-5 [text-wrap:balance]">
-              {t.hero_title_p1}
-              <span className="text-[#D4AF37]">{BRAND_NAME}</span>
-              {t.hero_title_p2}
-            </h1>
+              <h1 className="text-[29px] sm:text-5xl lg:text-7xl font-brand font-black leading-[1.1] mb-3 lg:mb-5 [text-wrap:balance]">
+                {t.hero_title_p1}
+                <span className="text-[#D4AF37]">{BRAND_NAME}</span>
+                {t.hero_title_p2}
+              </h1>
 
-            <p className="text-sm sm:text-base md:text-xl text-slate-200 max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed mb-7">
-              {t.hero_desc}
-            </p>
-
-            {/* Unboxed Program Stream Summary */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 sm:gap-x-3 gap-y-1.5 text-[11px] sm:text-xs font-bold text-[#D4AF37] mb-8">
-              <span>NEET (UG)</span>
-              <span aria-hidden="true" className="text-white/30">·</span>
-              <span>JEE (Main + Advanced)</span>
-              <span aria-hidden="true" className="text-white/30">·</span>
-              <span>JEE (Main)</span>
-              <span aria-hidden="true" className="text-white/30">·</span>
-              <span>Pre-Nurture Class 6th–12th</span>
+              <p className="lg:hidden text-sm sm:text-base text-slate-200 max-w-xl mx-auto font-normal leading-snug mb-1">
+                {copy.hero_short_desc}
+              </p>
+              <p className="hidden lg:block text-xl text-slate-200 max-w-2xl font-normal leading-relaxed mb-7">
+                {t.hero_desc}
+              </p>
             </div>
 
-            {/* Direct Proposal Download CTA */}
-            <div className="flex justify-center lg:justify-start mb-9 sm:mb-12">
-              <a
-                href={PROPOSAL_PDF_URL}
-                download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
-                onClick={handleDownloadProposal}
-                className="w-full sm:w-auto px-7 sm:px-9 py-3.5 sm:py-4 bg-white/10 backdrop-blur-md text-white border border-white/25 rounded-2xl font-black text-xs sm:text-sm hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"
-              >
-                <Download size={17} /> {t.cta_download_kit}
-              </a>
-            </div>
+            <div className="order-3 text-center lg:text-left pt-2 lg:pt-0">
+              {/* Unboxed Program Stream Summary */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 sm:gap-x-3 gap-y-1.5 text-[11px] sm:text-xs font-bold text-[#D4AF37] mb-6 lg:mb-8">
+                <span>NEET (UG)</span>
+                <span aria-hidden="true" className="text-white/30">·</span>
+                <span>JEE (Main + Advanced)</span>
+                <span aria-hidden="true" className="text-white/30">·</span>
+                <span>JEE (Main)</span>
+                <span aria-hidden="true" className="text-white/30">·</span>
+                <span>Pre-Nurture Class 6th–12th</span>
+              </div>
 
-            {/* Balanced 3-Column Verified Metrics (Responsive font sizing prevents mobile collision) */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-6 max-w-xl mx-auto lg:mx-0 pt-5 sm:pt-6 border-t border-white/10">
-              <div className="space-y-0.5 sm:space-y-1">
-                <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">17+</div>
-                <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_exp}</div>
-                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">ESTD 2012 · 14 Yrs</div>
+              {/* Lead-Gated Proposal Download CTA */}
+              <div className="flex justify-center lg:justify-start mb-8 lg:mb-12">
+                <button
+                  type="button"
+                  onClick={() => openLeadGate('proposal_pdf')}
+                  className="w-full sm:w-auto px-7 sm:px-9 py-3.5 sm:py-4 bg-white/10 backdrop-blur-md text-white border border-white/25 rounded-2xl font-black text-xs sm:text-sm hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Download size={17} /> {t.cta_download_kit}
+                </button>
               </div>
-              <div className="space-y-0.5 sm:space-y-1">
-                <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">10,300+</div>
-                <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_results}</div>
-                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">1,800+ IIT / AIIMS</div>
-              </div>
-              <div className="space-y-0.5 sm:space-y-1">
-                <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">12–18 Mo</div>
-                <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_payback}</div>
-                <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium leading-tight">{t.payback_note}</div>
+
+              {/* Balanced 3-Column Verified Metrics */}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-6 max-w-xl mx-auto lg:mx-0 pt-5 sm:pt-6 border-t border-white/10">
+                <div className="space-y-0.5 sm:space-y-1">
+                  <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">17+</div>
+                  <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_exp}</div>
+                  <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">ESTD 2012 · 14 Yrs</div>
+                </div>
+                <div className="space-y-0.5 sm:space-y-1">
+                  <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">10,300+</div>
+                  <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_results}</div>
+                  <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium">1,800+ IIT / AIIMS</div>
+                </div>
+                <div className="space-y-0.5 sm:space-y-1">
+                  <div className="text-xl sm:text-3xl md:text-4xl font-black text-[#D4AF37] tabular-nums whitespace-nowrap">12–18 Mo</div>
+                  <div className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-300 tracking-wide leading-tight">{t.stat_payback}</div>
+                  <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium leading-tight">{t.payback_note}</div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Validated Lead Capture Form */}
-          <div className="lg:col-span-5 w-full">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-2xl border-t-[6px] border-[#D4AF37] text-slate-900">
+          {/* Right Column (Desktop) / Second Block (Mobile): 2-Step Lead Capture Form */}
+          <div className="order-2 lg:col-span-5 w-full">
+            <div
+              id="hero-form-card"
+              className="bg-white rounded-3xl p-5 sm:p-7 md:p-9 shadow-2xl border-t-[6px] border-[#D4AF37] text-slate-900"
+            >
               {submitState === 'success' ? (
                 <div className="text-center py-6 space-y-4">
                   <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                     <CheckCircle2 size={34} />
                   </div>
                   <h2 className="text-2xl font-brand font-black text-[#002D62]">
-                    Thank you! Our team will contact you soon.
+                    {copy.success_title}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600">
-                    Your {formData.city.trim()} enquiry has been saved successfully.
+                    {copy.success_saved_note}
                   </p>
                   <a
                     href={savedWaUrl || fallbackHeroWaUrl}
@@ -815,131 +986,215 @@ const App: React.FC = () => {
                     onClick={() => trackSimpleEvent('whatsapp_click')}
                     className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 shadow-md transition-colors"
                   >
-                    <MessageCircle size={17} /> Continue on WhatsApp
+                    <MessageCircle size={17} /> {copy.continue_wa_btn}
                   </a>
                 </div>
               ) : (
                 <>
-                  <h2 className="text-2xl md:text-3xl font-brand font-black mb-1.5 text-[#002D62]">
-                    {t.form_title}
-                  </h2>
-                  <p className="text-slate-500 text-xs md:text-sm mb-6">
-                    {t.form_subtitle}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h2 className="text-xl md:text-2xl font-brand font-black text-[#002D62]">
+                      {t.form_title}
+                    </h2>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 whitespace-nowrap shrink-0">
+                      {copy.step_prefix} {heroStep} {copy.of_word} 2
+                    </span>
+                  </div>
 
-                  <form onSubmit={(e) => void handleWhatsAppForm(e)} className="space-y-3.5 sm:space-y-4" noValidate>
-                    <div>
-                      <input
-                        type="text"
-                        autoComplete="name"
-                        placeholder={t.form_placeholder_name}
-                        required
-                        value={formData.name}
-                        className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold scroll-mb-28 ${getInputBorderClass('name')}`}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      />
-                      {touched.name && errors.name && (
-                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.name}</p>
-                      )}
-                    </div>
-                    <div>
-                      <input
-                        type="text"
-                        autoComplete="address-level2"
-                        placeholder={t.form_placeholder_city}
-                        required
-                        value={formData.city}
-                        className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold scroll-mb-28 ${getInputBorderClass('city')}`}
-                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      />
-                      {touched.city && errors.city && (
-                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.city}</p>
-                      )}
-                    </div>
-                    <div>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel"
-                        placeholder={t.form_placeholder_phone}
-                        required
-                        value={formData.phone}
-                        className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold tabular-nums scroll-mb-28 ${getInputBorderClass('phone')}`}
-                        onChange={(e) =>
-                          setFormData({ ...formData, phone: sanitizePhoneDraft(e.target.value) })
-                        }
-                      />
-                      {touched.phone && errors.phone && (
-                        <p className="text-[11px] font-bold text-red-600 mt-1">{errors.phone}</p>
-                      )}
-                    </div>
-                    <select
-                      value={formData.role}
-                      className="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-[#002D62] text-sm scroll-mb-28"
-                      onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    >
-                      <option value="School Owner">{t.form_role_school}</option>
-                      <option value="Coaching Owner">{t.form_role_coaching}</option>
-                      <option value="Investor">{t.form_role_investor}</option>
-                      <option value="Teacher">{t.form_role_teacher}</option>
-                    </select>
+                  {/* 2-Step Progress Bar */}
+                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden mb-3.5">
+                    <div
+                      className="h-full bg-[#D4AF37] rounded-full transition-all duration-300"
+                      style={{ width: heroStep === 1 ? '50%' : '100%' }}
+                    />
+                  </div>
 
-                    {submitState === 'error' && (
-                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 space-y-2.5 text-xs">
-                        <div className="flex items-start gap-2 text-red-700 font-bold">
-                          <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                          <span>Could not save your enquiry right now. Please try again or reach us directly:</span>
+                  {heroStep === 1 ? (
+                    <form onSubmit={handleHeroStep1Next} className="space-y-3.5" noValidate>
+                      <div>
+                        <p className="text-xs font-black text-[#002D62] mb-2">{copy.role_prompt}</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {heroRoleOptions.map(({ value, label, Icon }) => {
+                            const selected = formData.role === value;
+                            return (
+                              <button
+                                key={value}
+                                type="button"
+                                onClick={() => {
+                                  hasTypedInFormRef.current = true;
+                                  setFormData((prev) => ({ ...prev, role: value }));
+                                  if (heroStep1Error === 'role') setHeroStep1Error('');
+                                }}
+                                aria-pressed={selected}
+                                className={`px-2.5 py-2.5 rounded-xl border-2 text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#002D62] border-[#002D62] text-white shadow-sm'
+                                    : 'bg-slate-50 border-slate-200 text-[#002D62] hover:border-[#D4AF37]'
+                                }`}
+                              >
+                                <Icon
+                                  size={16}
+                                  className={`shrink-0 ${selected ? 'text-[#D4AF37]' : 'text-[#002D62]/70'}`}
+                                />
+                                <span className="text-[11px] sm:text-xs font-black leading-tight">
+                                  {label}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
-                        <div className="flex gap-2">
-                          <a
-                            href={savedWaUrl || fallbackHeroWaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => trackSimpleEvent('whatsapp_click')}
-                            className="flex-1 py-2 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
-                          >
-                            <MessageCircle size={14} /> WhatsApp
-                          </a>
-                          <a
-                            href={`tel:${CALL_NUMBER}`}
-                            onClick={() => trackSimpleEvent('call_click')}
-                            className="flex-1 py-2 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
-                          >
-                            <Phone size={14} /> Call
-                          </a>
-                        </div>
+                        {heroStep1Error === 'role' && (
+                          <p className="text-[11px] font-bold text-red-600 mt-1.5">{copy.err_role}</p>
+                        )}
                       </div>
-                    )}
 
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full bg-[#002D62] disabled:opacity-60 text-white font-black py-3.5 sm:py-4 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2.5 text-sm whitespace-nowrap scroll-mb-28"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 size={18} className="animate-spin" /> Submitting...
-                        </>
-                      ) : (
-                        <>
-                          {t.form_submit} <ArrowRight size={18} />
-                        </>
-                      )}
-                    </button>
-                    <p className="text-[11px] text-slate-500 text-center leading-snug">
-                      By submitting, you agree to be contacted about the franchise.{' '}
-                      <a
-                        href="/privacy"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigateTo('privacy');
-                        }}
-                        className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                      <div>
+                        <input
+                          type="text"
+                          autoComplete="address-level2"
+                          placeholder={copy.city_placeholder}
+                          required
+                          value={formData.city}
+                          className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold scroll-mb-28 ${
+                            heroStep1Error === 'city'
+                              ? 'border-red-500 bg-red-50/30'
+                              : 'border-slate-200 focus:border-[#D4AF37]'
+                          }`}
+                          onChange={(e) => {
+                            setFormData({ ...formData, city: e.target.value });
+                            if (heroStep1Error === 'city') setHeroStep1Error('');
+                          }}
+                        />
+                        {heroStep1Error === 'city' && (
+                          <p className="text-[11px] font-bold text-red-600 mt-1">{copy.err_city}</p>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full bg-[#002D62] text-white font-black py-3.5 rounded-xl shadow-lg hover:bg-blue-900 transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
                       >
-                        Privacy Policy
-                      </a>
-                    </p>
-                  </form>
+                        {copy.hero_step1_btn} <ArrowRight size={17} />
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={(e) => void handleWhatsAppForm(e)} className="space-y-3.5" noValidate>
+                      {/* Honest city match feedback */}
+                      <div className="rounded-xl bg-amber-50 border border-[#D4AF37]/50 px-3.5 py-2.5 text-xs font-bold text-[#002D62] flex items-start gap-2">
+                        <MapPin size={15} className="text-[#D4AF37] shrink-0 mt-0.5" />
+                        <span>
+                          {heroCityMatch
+                            ? copy.hero_city_matched.replace('{city}', heroCityMatch)
+                            : copy.hero_city_other.replace('{city}', formData.city.trim())}
+                        </span>
+                      </div>
+
+                      <div>
+                        <input
+                          type="text"
+                          autoComplete="name"
+                          placeholder={copy.name_placeholder}
+                          required
+                          value={formData.name}
+                          className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold scroll-mb-28 ${getInputBorderClass('name')}`}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                        {touched.name && errors.name && (
+                          <p className="text-[11px] font-bold text-red-600 mt-1">{copy.err_name}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          autoComplete="tel"
+                          placeholder={copy.phone_placeholder}
+                          required
+                          value={formData.phone}
+                          className={`w-full px-4 py-3.5 bg-slate-50 border rounded-xl outline-none transition-colors text-sm font-semibold tabular-nums scroll-mb-28 ${getInputBorderClass('phone')}`}
+                          onChange={(e) =>
+                            setFormData({ ...formData, phone: sanitizePhoneDraft(e.target.value) })
+                          }
+                        />
+                        {touched.phone && errors.phone && (
+                          <p className="text-[11px] font-bold text-red-600 mt-1">{copy.err_phone}</p>
+                        )}
+                      </div>
+
+                      {submitState === 'error' && (
+                        <div className="rounded-xl bg-red-50 border border-red-200 p-3 space-y-2.5 text-xs">
+                          <div className="flex items-start gap-2 text-red-700 font-bold">
+                            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                            <span>{copy.error_title}</span>
+                          </div>
+                          <div className="flex gap-2">
+                            <a
+                              href={savedWaUrl || fallbackHeroWaUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => trackSimpleEvent('whatsapp_click')}
+                              className="flex-1 py-2 bg-emerald-600 text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                            >
+                              <MessageCircle size={14} /> {copy.wa_btn}
+                            </a>
+                            <a
+                              href={`tel:${CALL_NUMBER}`}
+                              onClick={() => trackSimpleEvent('call_click')}
+                              className="flex-1 py-2 bg-[#002D62] text-white rounded-lg font-black inline-flex items-center justify-center gap-1.5"
+                            >
+                              <Phone size={14} /> {copy.call_btn}
+                            </a>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setHeroStep(1)}
+                          className="px-3.5 py-3.5 bg-slate-100 hover:bg-slate-200 text-[#002D62] rounded-xl font-black text-xs inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                        >
+                          <ChevronLeft size={15} /> {copy.back_btn}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="flex-1 min-w-0 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black py-3.5 px-3 rounded-xl shadow-lg transition-colors flex items-center justify-center gap-1.5 text-xs sm:text-sm scroll-mb-28 cursor-pointer"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 size={16} className="animate-spin shrink-0" /> {copy.loading_text}
+                            </>
+                          ) : (
+                            <>
+                              <MessageCircle size={16} className="shrink-0" />
+                              <span className="truncate">{copy.hero_step2_btn}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <p className="text-[10px] text-slate-500 text-center leading-snug">
+                        {copy.consent_prefix}{' '}
+                        <a
+                          href="/privacy"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateTo('privacy');
+                          }}
+                          className="text-[#002D62] font-bold underline hover:text-[#D4AF37]"
+                        >
+                          {copy.privacy_label}
+                        </a>
+                      </p>
+                    </form>
+                  )}
+
+                  {/* Subtle trust line inside/under hero form */}
+                  <p className="mt-3.5 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500 text-center flex items-center justify-center gap-1.5">
+                    <ShieldCheck size={13} className="text-emerald-600 shrink-0" />
+                    <span>{copy.trust_line}</span>
+                  </p>
                 </>
               )}
             </div>
@@ -1181,25 +1436,15 @@ const App: React.FC = () => {
             <p className="text-slate-600 text-sm md:text-base">{t.profit_subtitle}</p>
             <p className="text-xs font-semibold text-slate-500 mt-1.5">{t.profit_disclaimer}</p>
           </div>
-          <ProfitEstimator />
+          <ProfitEstimator onOpenGate={openLeadGate} />
         </div>
       </section>
 
       {/* SIP Models (18-Point Matrix), Capital/15% Royalty Terms & 7-Unit Architecture (PDF Pages 4–5) */}
-      <SipComparisonSection
-        onSelectModel={(modelName) =>
-          openWhatsApp(
-            `Hi ${FOUNDER_NICKNAME}, I want detailed information & city availability for the ${modelName} (2027–28 Session).`
-          )
-        }
-      />
+      <SipComparisonSection onOpenGate={openLeadGate} />
 
       {/* Verified 2026 Toppers, Screening & Launch Roadmap, and 11-City Network (PDF Pages 6–8) */}
-      <ToppersAndRoadmapSection
-        onPartnerInquire={(context) =>
-          openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I would like to discuss ${context} for my city.`)
-        }
-      />
+      <ToppersAndRoadmapSection onOpenGate={openLeadGate} />
 
       {/* Partner Success Stories Carousel */}
       <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200" id="stories">
@@ -1408,6 +1653,37 @@ const App: React.FC = () => {
         </div>
       </section>
 
+      {/* Pre-Footer CTA Band */}
+      <section className="py-12 md:py-16 bg-[#002D62] text-white">
+        <div className="container mx-auto px-4 max-w-4xl text-center">
+          <h2 className="text-2xl md:text-4xl font-brand font-black mb-3">
+            {copy.cta_band_title}
+          </h2>
+          <p className="text-xs md:text-sm text-slate-300 mb-7">
+            {copy.trust_line}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => openLeadGate('fee_structure')}
+              className="w-full sm:w-auto px-8 py-3.5 bg-[#D4AF37] hover:bg-amber-400 text-[#002D62] rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              {copy.cta_band_fee_btn} <ArrowRight size={16} />
+            </button>
+            <a
+              href={`tel:${CALL_NUMBER}`}
+              onClick={() => {
+                analyticsTracker.trackAction('Clicked Call Button (Home CTA Band)');
+                trackSimpleEvent('call_click');
+              }}
+              className="w-full sm:w-auto px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <Phone size={16} /> {copy.cta_band_call_btn}
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Corporate Footer (Zero Visible Phone Numbers) */}
       <footer className="bg-slate-950 text-slate-400 pt-20 pb-12 text-left">
         <div className="container mx-auto px-4 max-w-7xl">
@@ -1486,14 +1762,13 @@ const App: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a
-                    href={PROPOSAL_PDF_URL}
-                    download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
-                    onClick={handleDownloadProposal}
+                  <button
+                    type="button"
+                    onClick={() => openLeadGate('proposal_pdf')}
                     className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors cursor-pointer"
                   >
                     <BookOpen size={16} className="text-[#D4AF37]" /> 2027–28 Proposal PDF
-                  </a>
+                  </button>
                 </li>
                 <li>
                   <a
@@ -1582,44 +1857,92 @@ const App: React.FC = () => {
         </button>
       </div>
 
-      {/* Compact Sticky Mobile CTA Bar (<= 15% viewport height, safe for 320px+ screens) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2.5 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
-        <a
-          href={`tel:${CALL_NUMBER}`}
-          onClick={() => {
-            analyticsTracker.trackAction('Clicked Call Button (Mobile Bar)');
-            trackSimpleEvent('call_click');
-          }}
-          aria-label="Call Now"
-          className="bg-emerald-600 text-white px-3 sm:px-4 py-3 rounded-xl font-black text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
-        >
-          <Phone size={15} /> {t.cta_call}
-        </a>
-        <button
-          onClick={() => openWhatsApp(`Hi ${FOUNDER_NICKNAME}, I want the 2027–28 Partnership Kit.`)}
-          className="flex-1 min-w-0 bg-[#002D62] text-white px-2.5 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate"
-        >
-          {t.form_submit}
-        </button>
-        <a
-          href={PROPOSAL_PDF_URL}
-          download="EduQuantum_Kota_Franchise_Proposal_2027_28.pdf"
-          onClick={handleDownloadProposal}
-          aria-label="Download 2027-28 PDF"
-          className="bg-[#D4AF37] text-[#002D62] px-3 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Download size={15} /> PDF
-        </a>
-      </div>
+      {/* Compact Sticky Mobile CTA Bar (hidden while gate, reminder, or chatbot is open) */}
+      {!gateState && !showMobileReminder && !showAssistant && (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2.5 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
+          <a
+            href={`tel:${CALL_NUMBER}`}
+            onClick={() => {
+              analyticsTracker.trackAction('Clicked Call Button (Mobile Bar)');
+              trackSimpleEvent('call_click');
+            }}
+            aria-label={t.cta_call}
+            className="bg-emerald-600 text-white px-3 sm:px-4 py-3 rounded-xl font-black text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
+          >
+            <Phone size={15} /> {t.cta_call}
+          </a>
+          <button
+            type="button"
+            onClick={() => openLeadGate('fee_structure')}
+            className="flex-1 min-w-0 bg-[#002D62] text-white px-2.5 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate cursor-pointer"
+          >
+            {copy.mobile_fee_btn}
+          </button>
+          <button
+            type="button"
+            onClick={() => openLeadGate('proposal_pdf')}
+            aria-label={copy.mobile_pdf_btn}
+            className="bg-[#D4AF37] text-[#002D62] px-3 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download size={15} /> {copy.mobile_pdf_btn}
+          </button>
+        </div>
+      )}
+
+      {/* Gentle Mobile Reminder Sheet (<= 40% height, once per 7 days, after 40s + 50% scroll) */}
+      <AnimatePresence>
+        {showMobileReminder && !gateState && !showAssistant && (
+          <div className="md:hidden fixed inset-x-0 bottom-0 z-[105] p-3">
+            <div
+              role="dialog"
+              aria-label={copy.reminder_title}
+              className="bg-white rounded-2xl border-2 border-[#D4AF37] shadow-2xl p-4 max-h-[40dvh] flex flex-col gap-3"
+            >
+              <p className="text-sm font-black text-[#002D62] text-center leading-snug">
+                {copy.reminder_title}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    markReminderShown();
+                    setShowMobileReminder(false);
+                  }}
+                  className="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs shrink-0 cursor-pointer"
+                >
+                  {copy.reminder_dismiss}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    markReminderShown();
+                    setShowMobileReminder(false);
+                    openLeadGate('fee_structure');
+                  }}
+                  className="flex-1 py-2.5 bg-[#002D62] text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {copy.reminder_cta} <ArrowRight size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
-        {showLeadModal && (
-          <LeadMagnetModal
-            onClose={() => setShowLeadModal(false)}
-            downloadUrl={PROPOSAL_PDF_URL}
-            onOpenPrivacy={() => navigateTo('privacy')}
+        {gateState && (
+          <LeadGateModal
+            context={gateState.context}
+            extraMeta={gateState.extraMeta}
+            lang={currentLang}
+            onClose={() => setGateState(null)}
+            onOpenPrivacy={() => {
+              setGateState(null);
+              navigateTo('privacy');
+            }}
             onLeadSubmitted={() => {
               hasSubmittedLeadRef.current = true;
+              markLeadSubmitted();
             }}
           />
         )}
@@ -1636,13 +1959,24 @@ const App: React.FC = () => {
 
       <FranchiseAssistantPopup
         isOpen={showAssistant}
-        onOpen={() => setShowAssistant(true)}
+        onOpen={() => {
+          setShowMobileReminder(false);
+          setShowAssistant(true);
+        }}
         onClose={() => setShowAssistant(false)}
         initialLang={currentLang}
+        hideLauncherMobile={
+          isHeroFormVisible ||
+          isAnyInputFocused ||
+          Boolean(gateState) ||
+          showMobileReminder
+        }
         onOpenPrivacy={() => navigateTo('privacy')}
         onLeadSubmitted={() => {
           hasSubmittedLeadRef.current = true;
-          setShowLeadModal(false);
+          markLeadSubmitted();
+          setGateState(null);
+          setShowMobileReminder(false);
         }}
       />
 

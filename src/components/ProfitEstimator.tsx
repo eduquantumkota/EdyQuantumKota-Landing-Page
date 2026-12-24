@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Users, Wallet, ArrowRight, BarChart3 } from 'lucide-react';
 import { UNIT_ECONOMICS } from '../constants/franchiseData';
-import { WHATSAPP_NUMBER } from '../constants/faculties';
 import { analyticsTracker } from '../lib/analyticsTracker';
-import { trackSimpleEvent, openWhatsAppDirect } from '../utils/whatsappConversion';
+import { LeadGateContext, LeadGateExtraMeta } from '../utils/gateTypes';
 
 const SCENARIO_PRESETS = [
   { id: 'y1', label: 'Year 1 Launch', sub: '80 Students · ₹45k', students: 80, fee: 45000 },
@@ -11,7 +10,11 @@ const SCENARIO_PRESETS = [
   { id: 'y2', label: 'Year 2 Mature', sub: '220 Students · ₹55k', students: 220, fee: 55000 }
 ];
 
-export const ProfitEstimator: React.FC = () => {
+interface ProfitEstimatorProps {
+  onOpenGate: (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => void;
+}
+
+export const ProfitEstimator: React.FC<ProfitEstimatorProps> = ({ onOpenGate }) => {
   const [students, setStudents] = useState(100);
   const [fee, setFee] = useState(50000);
 
@@ -267,16 +270,15 @@ export const ProfitEstimator: React.FC = () => {
 
               <div className="pt-1">
                 <button
+                  type="button"
                   onClick={() => {
                     analyticsTracker.trackAction(`ROI Sheet Request (${students} Std)`);
-                    trackSimpleEvent('whatsapp_click');
-                    openWhatsAppDirect(
-                      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                        `Hi G.G. Sir, I projected ROI for ${students} students at ₹${fee.toLocaleString('en-IN')} avg fee. Please share the detailed 2027-28 Business Plan & Association Fee.`
-                      )}`
-                    );
+                    onOpenGate('financial_sheet', {
+                      calcStudents: students,
+                      calcFee: fee,
+                    });
                   }}
-                  className="w-full py-4 bg-[#D4AF37] text-[#002D62] rounded-xl font-black shadow-lg hover:bg-amber-400 transition-colors flex items-center justify-center gap-2.5 group whitespace-nowrap"
+                  className="w-full py-4 bg-[#D4AF37] text-[#002D62] rounded-xl font-black shadow-lg hover:bg-amber-400 transition-colors flex items-center justify-center gap-2.5 group whitespace-nowrap cursor-pointer"
                 >
                   Get Detailed Financial Sheet <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                 </button>

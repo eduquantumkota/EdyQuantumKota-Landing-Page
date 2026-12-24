@@ -30,10 +30,15 @@ import {
   trackSimpleEvent,
   openWhatsAppDirect,
 } from '../utils/whatsappConversion';
+import { getSharedCopy } from '../constants/translations';
+import { LeadGateContext, LeadGateExtraMeta } from '../utils/gateTypes';
 
 interface FranchisePageProps {
   onBackHome: () => void;
   onOpenPrivacy: () => void;
+  lang?: string;
+  onOpenGate: (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => void;
+  onLeadSubmitted?: () => void;
 }
 
 const FAQ_ITEMS = [
@@ -73,7 +78,14 @@ const renderCell = (val: MatrixValue) => {
   return <span className="text-xs md:text-sm font-black text-[#002D62] tabular-nums">{val}</span>;
 };
 
-export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpenPrivacy }) => {
+export const FranchisePage: React.FC<FranchisePageProps> = ({
+  onBackHome,
+  onOpenPrivacy,
+  lang = 'en',
+  onOpenGate,
+  onLeadSubmitted,
+}) => {
+  const copy = getSharedCopy(lang);
   const [formData, setFormData] = useState({
     name: '',
     city: '',
@@ -141,6 +153,7 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
       return;
     }
 
+    onLeadSubmitted?.();
     trackFranchiseLeadConversion('franchise_page');
     setSavedWaUrl(waUrl);
     setSubmitState('success');
@@ -509,6 +522,37 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({ onBackHome, onOpen
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* Post-FAQ CTA Band */}
+      <section className="py-12 md:py-16 bg-[#002D62] text-white">
+        <div className="container mx-auto px-4 max-w-4xl text-center">
+          <h2 className="text-2xl md:text-3xl font-brand font-black mb-3">
+            {copy.cta_band_title}
+          </h2>
+          <p className="text-xs md:text-sm text-slate-300 mb-7">
+            {copy.trust_line}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenGate('fee_structure')}
+              className="w-full sm:w-auto px-7 py-3.5 bg-[#D4AF37] hover:bg-amber-400 text-[#002D62] rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              {copy.cta_band_fee_btn} <ArrowRight size={16} />
+            </button>
+            <a
+              href={`tel:${CALL_NUMBER}`}
+              onClick={() => {
+                analyticsTracker.trackAction('Clicked Call Button (Franchise CTA Band)');
+                trackSimpleEvent('call_click');
+              }}
+              className="w-full sm:w-auto px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-sm inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <Phone size={16} /> {copy.cta_band_call_btn}
+            </a>
           </div>
         </div>
       </section>

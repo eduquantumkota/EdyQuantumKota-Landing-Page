@@ -34,6 +34,7 @@ import {
   trackSimpleEvent,
   openWhatsAppDirect,
 } from '../utils/whatsappConversion';
+import { markLeadSubmitted } from '../utils/gateTypes';
 
 interface ChatMessage {
   id: string;
@@ -48,6 +49,7 @@ interface FranchiseAssistantPopupProps {
   initialLang?: string;
   onLeadSubmitted?: () => void;
   onOpenPrivacy?: () => void;
+  hideLauncherMobile?: boolean;
 }
 
 const makeId = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -80,6 +82,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
   initialLang = 'en',
   onLeadSubmitted,
   onOpenPrivacy,
+  hideLauncherMobile = false,
 }) => {
   const [lang, setLang] = useState<PopupLang>(() =>
     initialLang === 'hi' ? 'hinglish' : 'en'
@@ -397,6 +400,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
     if (typeof window !== 'undefined') {
       localStorage.setItem('modalShown2026', 'true');
     }
+    markLeadSubmitted();
 
     if (onLeadSubmitted) onLeadSubmitted();
 
@@ -444,7 +448,7 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
 
   return (
     <>
-      {/* Persistent Bottom-Left Launcher Pill (hidden while typing in a form on mobile) */}
+      {/* Persistent Bottom-Left Launcher (small round icon on mobile, pill on desktop; hidden on mobile when obscured/typing) */}
       {!isOpen && (
         <motion.button
           type="button"
@@ -455,15 +459,15 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
             onOpen();
           }}
           aria-label="Open Franchise Chat Guide"
-          className={`fixed bottom-[78px] md:bottom-8 left-3 md:left-8 z-[89] bg-[#002D62] hover:bg-blue-900 text-white border-2 border-[#D4AF37] rounded-full px-3.5 py-2.5 md:px-4 md:py-3 shadow-2xl items-center gap-2 transition-transform hover:scale-105 cursor-pointer ${
-            isPageInputFocused ? 'hidden md:flex' : 'flex'
+          className={`fixed bottom-[76px] md:bottom-8 left-3 md:left-8 z-[89] bg-[#002D62] hover:bg-blue-900 text-white border-2 border-[#D4AF37] rounded-full h-11 w-11 p-0 justify-center md:h-auto md:w-auto md:px-4 md:py-3 shadow-2xl items-center gap-2 transition-transform hover:scale-105 cursor-pointer ${
+            isPageInputFocused || hideLauncherMobile ? 'hidden md:flex' : 'flex'
           }`}
         >
           <span className="relative flex h-6 w-6 rounded-full bg-white items-center justify-center shrink-0 overflow-hidden p-0.5">
             <img src="./favicon-64.png" alt="Q" className="h-full w-full object-contain" />
             <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </span>
-          <span className="text-[11px] md:text-xs font-black whitespace-nowrap">
+          <span className="hidden md:inline text-xs font-black whitespace-nowrap">
             {POPUP_COPY.launcher[lang]}
           </span>
         </motion.button>

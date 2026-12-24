@@ -14,9 +14,10 @@ import {
 import { SIP_MATRIX_ROWS, OPERATIONAL_UNITS, MatrixValue } from '../constants/franchiseData';
 import schoolSeminarImg from '../assets/images/school_seminar_clean_1797582557366.webp';
 import { analyticsTracker } from '../lib/analyticsTracker';
+import { LeadGateContext, LeadGateExtraMeta } from '../utils/gateTypes';
 
 interface SipComparisonSectionProps {
-  onSelectModel: (modelName: string) => void;
+  onOpenGate: (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => void;
 }
 
 const renderMatrixCell = (val: MatrixValue) => {
@@ -37,7 +38,7 @@ const renderMatrixCell = (val: MatrixValue) => {
   return <span className="text-xs md:text-sm font-black text-[#002D62] tabular-nums">{val}</span>;
 };
 
-export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSelectModel }) => {
+export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onOpenGate }) => {
   const [mobileModel, setMobileModel] = useState<'premium' | 'advance'>('premium');
   const [partnerTrack, setPartnerTrack] = useState<'school' | 'center'>('school');
   const [showFullMatrix, setShowFullMatrix] = useState(false);
@@ -147,13 +148,14 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
             <button
               type="button"
               onClick={() =>
-                onSelectModel(
-                  partnerTrack === 'school'
-                    ? 'School Integrated Program (SIP)'
-                    : 'Standalone City Franchise Center'
-                )
+                onOpenGate('blueprint', {
+                  trackLabel:
+                    partnerTrack === 'school'
+                      ? 'School Integrated Program (SIP)'
+                      : 'Standalone City Franchise Center',
+                })
               }
-              className="text-[#002D62] font-black inline-flex items-center gap-1.5 hover:text-[#D4AF37] transition-colors shrink-0"
+              className="text-[#002D62] font-black inline-flex items-center gap-1.5 hover:text-[#D4AF37] transition-colors shrink-0 cursor-pointer"
             >
               Get Track-Specific Blueprint <ArrowRight size={14} />
             </button>
@@ -264,16 +266,18 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
                   </td>
                   <td className="py-4 px-6 text-center">
                     <button
-                      onClick={() => onSelectModel('Premium Model')}
-                      className="px-6 py-3 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                      type="button"
+                      onClick={() => onOpenGate('premium_model')}
+                      className="px-6 py-3 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
                     >
                       Inquire Premium <ArrowRight size={14} />
                     </button>
                   </td>
                   <td className="py-4 px-6 text-center">
                     <button
-                      onClick={() => onSelectModel('Advance Model')}
-                      className="px-6 py-3 bg-white border border-slate-300 text-[#002D62] rounded-xl text-xs font-black hover:border-[#002D62] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                      type="button"
+                      onClick={() => onOpenGate('advance_model')}
+                      className="px-6 py-3 bg-white border border-slate-300 text-[#002D62] rounded-xl text-xs font-black hover:border-[#002D62] transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
                     >
                       Inquire Advance <ArrowRight size={14} />
                     </button>
@@ -286,10 +290,11 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
           {/* Mobile Matrix Action Footer (No Horizontal Overflow) */}
           <div className="md:hidden p-4 bg-slate-50 border-t border-slate-200 space-y-3">
             <button
+              type="button"
               onClick={() =>
-                onSelectModel(mobileModel === 'premium' ? 'Premium Model' : 'Advance Model')
+                onOpenGate(mobileModel === 'premium' ? 'premium_model' : 'advance_model')
               }
-              className="w-full py-3.5 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#002D62] text-white rounded-xl text-xs font-black hover:bg-blue-900 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               Inquire {mobileModel === 'premium' ? 'Premium' : 'Advance'} Model <ArrowRight size={14} />
             </button>
@@ -337,8 +342,9 @@ export const SipComparisonSection: React.FC<SipComparisonSectionProps> = ({ onSe
           </div>
           <div className="lg:col-span-4 flex flex-col justify-center lg:items-end gap-3">
             <button
-              onClick={() => onSelectModel('Association Fee & Setup Cost Breakdown')}
-              className="w-full lg:w-auto px-8 py-4 bg-[#D4AF37] text-[#002D62] rounded-xl font-black text-sm hover:bg-amber-400 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              type="button"
+              onClick={() => onOpenGate('fee_structure')}
+              className="w-full lg:w-auto px-8 py-4 bg-[#D4AF37] text-[#002D62] rounded-xl font-black text-sm hover:bg-amber-400 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               Request City Fee Structure <ArrowRight size={16} />
             </button>
