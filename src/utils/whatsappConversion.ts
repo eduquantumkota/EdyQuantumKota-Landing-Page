@@ -1,4 +1,4 @@
-export type LeadFormName = 'hero' | 'franchise_page' | 'lead_gate' | 'chatbot';
+export type LeadFormName = 'hero' | 'franchise_page' | 'lead_gate' | 'chatbot' | 'recurring_popup';
 export type SimpleGaEvent = 'whatsapp_click' | 'call_click' | 'proposal_download';
 export type GateGaEvent = 'gate_open' | 'gate_step2' | 'gate_close';
 

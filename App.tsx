@@ -55,6 +55,10 @@ import { ProfitEstimator } from './src/components/ProfitEstimator';
 import { SipComparisonSection } from './src/components/SipComparisonSection';
 import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSection';
 import { LeadGateModal } from './src/components/LeadGateModal';
+import {
+  RecurringEnquiryPopup,
+  RecurringEnquiryDraft,
+} from './src/components/RecurringEnquiryPopup';
 import { FranchisePage } from './src/components/FranchisePage';
 import { PrivacyPolicyPage } from './src/components/PrivacyPolicyPage';
 import studyKitImg from './src/assets/images/study_kit_clean_1797582555964.webp';
@@ -390,6 +394,16 @@ const App: React.FC = () => {
   const [isAnyInputFocused, setIsAnyInputFocused] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
+  const [showRecurringPopup, setShowRecurringPopup] = useState(false);
+  const [recurringCycle, setRecurringCycle] = useState(0);
+  const [recurringDraft, setRecurringDraft] = useState<RecurringEnquiryDraft>({
+    role: '',
+    city: '',
+    name: '',
+    phone: '',
+    step: 1,
+    cityMatch: null,
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitState, setSubmitState] = useState<'idle' | 'success' | 'error'>('idle');
   const [savedWaUrl, setSavedWaUrl] = useState('');
@@ -397,6 +411,7 @@ const App: React.FC = () => {
   const hasTypedInFormRef = useRef(false);
   const hasSubmittedLeadRef = useRef(false);
   const reminderTriggeredRef = useRef(false);
+  const isAnyInputFocusedRef = useRef(false);
 
   const openLeadGate = useCallback(
     (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => {
@@ -413,6 +428,7 @@ const App: React.FC = () => {
         return;
       }
       setShowMobileReminder(false);
+      setShowRecurringPopup(false);
       setGateState({ context, extraMeta });
       trackGateEvent('gate_open', context);
     },
@@ -447,6 +463,7 @@ const App: React.FC = () => {
       if (!target) return;
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        isAnyInputFocusedRef.current = true;
         setIsAnyInputFocused(true);
       }
     };
@@ -454,7 +471,9 @@ const App: React.FC = () => {
       window.setTimeout(() => {
         const active = document.activeElement as HTMLElement | null;
         const tag = active?.tagName;
-        setIsAnyInputFocused(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+        const focused = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        isAnyInputFocusedRef.current = focused;
+        setIsAnyInputFocused(focused);
       }, 120);
     };
     document.addEventListener('input', markFormDirty, true);
@@ -504,58 +523,66 @@ const App: React.FC = () => {
     };
   }, []);
 
+  // Keep old mobile reminder disabled so only the recurring enquiry popup prompts visitors
+  useEffect(() => {
+    void timeOnPageReached;
+    void scrollReached;
+    void reminderTriggeredRef;
+    void canShowReminder;
+    void markReminderShown;
+  }, [timeOnPageReached, scrollReached]);
+
+  // Recurring Enquiry Popup: opens after 8s, then repeats 25s after each close until ANY lead is submitted
   useEffect(() => {
     if (
-      reminderTriggeredRef.current ||
-      !timeOnPageReached ||
-      !scrollReached ||
-      activeRoute !== 'home' ||
-      typeof window === 'undefined' ||
-      window.innerWidth >= 768 ||
+      activeRoute === 'privacy' ||
+      showRecurringPopup ||
       gateState ||
       showAssistant ||
       showAdminModal ||
-      hasTypedInFormRef.current ||
-      isAnyInputFocused ||
       hasSubmittedLeadRef.current ||
-      !canShowReminder()
+      hasSubmittedLead()
     ) {
       return;
     }
-    reminderTriggeredRef.current = true;
-    markReminderShown();
-    setShowMobileReminder(true);
-  }, [
-    timeOnPageReached,
-    scrollReached,
-    activeRoute,
-    gateState,
-    showAssistant,
-    showAdminModal,
-    isAnyInputFocused,
-  ]);
 
-  // Desktop exit-intent uses the shared LeadGateModal with the same 7-day cooldown
+    const delayMs = recurringCycle === 0 ? 8000 : 25000;
+    const timer = window.setTimeout(() => {
+      if (hasSubmittedLeadRef.current || hasSubmittedLead()) return;
+      if (isAnyInputFocusedRef.current) {
+        // Retry shortly once user finishes typing in any field
+        setRecurringCycle((c) => c + 1);
+        return;
+      }
+      setShowMobileReminder(false);
+      setShowRecurringPopup(true);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [activeRoute, showRecurringPopup, recurringCycle, gateState, showAssistant, showAdminModal]);
+
+  // Desktop exit-intent re-opens the recurring enquiry popup immediately if no lead submitted yet
   useEffect(() => {
     const handleMouseLeave = (e: MouseEvent) => {
       if (
         e.clientY <= 0 &&
         window.innerWidth >= 768 &&
-        activeRoute === 'home' &&
+        activeRoute !== 'privacy' &&
+        !showRecurringPopup &&
         !gateState &&
         !showAssistant &&
         !showAdminModal &&
-        !hasTypedInFormRef.current &&
+        !isAnyInputFocusedRef.current &&
         !hasSubmittedLeadRef.current &&
-        canShowReminder()
+        !hasSubmittedLead()
       ) {
-        markReminderShown();
-        openLeadGate('fee_structure');
+        setShowMobileReminder(false);
+        setShowRecurringPopup(true);
       }
     };
     document.addEventListener('mouseleave', handleMouseLeave);
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
-  }, [activeRoute, gateState, showAssistant, showAdminModal, openLeadGate]);
+  }, [activeRoute, showRecurringPopup, gateState, showAssistant, showAdminModal]);
 
   useEffect(() => {
     document.documentElement.lang = currentLang;
@@ -779,6 +806,7 @@ const App: React.FC = () => {
           onLeadSubmitted={() => {
             hasSubmittedLeadRef.current = true;
             markLeadSubmitted();
+            setShowRecurringPopup(false);
           }}
         />
         <AnimatePresence>
@@ -790,6 +818,32 @@ const App: React.FC = () => {
               onClose={() => setGateState(null)}
               onOpenPrivacy={() => {
                 setGateState(null);
+                navigateTo('privacy');
+              }}
+              onLeadSubmitted={() => {
+                hasSubmittedLeadRef.current = true;
+                markLeadSubmitted();
+                setShowRecurringPopup(false);
+              }}
+            />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {showRecurringPopup && !gateState && (
+            <RecurringEnquiryPopup
+              lang={currentLang}
+              title={t.form_title}
+              subtitle={t.form_subtitle}
+              draft={recurringDraft}
+              onDraftChange={setRecurringDraft}
+              onClose={() => {
+                setShowRecurringPopup(false);
+                if (!hasSubmittedLeadRef.current && !hasSubmittedLead()) {
+                  setRecurringCycle((c) => c + 1);
+                }
+              }}
+              onOpenPrivacy={() => {
+                setShowRecurringPopup(false);
                 navigateTo('privacy');
               }}
               onLeadSubmitted={() => {
@@ -1857,8 +1911,8 @@ const App: React.FC = () => {
         </button>
       </div>
 
-      {/* Compact Sticky Mobile CTA Bar (hidden while gate, reminder, or chatbot is open) */}
-      {!gateState && !showMobileReminder && !showAssistant && (
+      {/* Compact Sticky Mobile CTA Bar (hidden while gate, reminder, recurring popup, or chatbot is open) */}
+      {!gateState && !showMobileReminder && !showRecurringPopup && !showAssistant && (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2.5 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
           <a
             href={`tel:${CALL_NUMBER}`}
@@ -1943,6 +1997,33 @@ const App: React.FC = () => {
             onLeadSubmitted={() => {
               hasSubmittedLeadRef.current = true;
               markLeadSubmitted();
+              setShowRecurringPopup(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showRecurringPopup && !gateState && !showAssistant && !showAdminModal && (
+          <RecurringEnquiryPopup
+            lang={currentLang}
+            title={t.form_title}
+            subtitle={t.form_subtitle}
+            draft={recurringDraft}
+            onDraftChange={setRecurringDraft}
+            onClose={() => {
+              setShowRecurringPopup(false);
+              if (!hasSubmittedLeadRef.current && !hasSubmittedLead()) {
+                setRecurringCycle((c) => c + 1);
+              }
+            }}
+            onOpenPrivacy={() => {
+              setShowRecurringPopup(false);
+              navigateTo('privacy');
+            }}
+            onLeadSubmitted={() => {
+              hasSubmittedLeadRef.current = true;
+              markLeadSubmitted();
             }}
           />
         )}
@@ -1961,6 +2042,7 @@ const App: React.FC = () => {
         isOpen={showAssistant}
         onOpen={() => {
           setShowMobileReminder(false);
+          setShowRecurringPopup(false);
           setShowAssistant(true);
         }}
         onClose={() => setShowAssistant(false)}
@@ -1969,7 +2051,8 @@ const App: React.FC = () => {
           isHeroFormVisible ||
           isAnyInputFocused ||
           Boolean(gateState) ||
-          showMobileReminder
+          showMobileReminder ||
+          showRecurringPopup
         }
         onOpenPrivacy={() => navigateTo('privacy')}
         onLeadSubmitted={() => {
@@ -1977,6 +2060,7 @@ const App: React.FC = () => {
           markLeadSubmitted();
           setGateState(null);
           setShowMobileReminder(false);
+          setShowRecurringPopup(false);
         }}
       />
 
