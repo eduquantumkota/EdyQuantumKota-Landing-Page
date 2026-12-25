@@ -54,7 +54,7 @@ export const LeadGateModal: React.FC<LeadGateModalProps> = ({
   const ctxCopy = copy.gate_contexts[context];
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [role, setRole] = useState('');
+  const [role, setRole] = useState(extraMeta?.initialRole || '');
   const [city, setCity] = useState(extraMeta?.nearbyCity || '');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');

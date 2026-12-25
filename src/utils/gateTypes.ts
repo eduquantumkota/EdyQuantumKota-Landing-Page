@@ -17,6 +17,7 @@ export interface LeadGateExtraMeta {
   calcFee?: number;
   nearbyCity?: string;
   trackLabel?: string;
+  initialRole?: string;
 }
 
 export const LEAD_SUBMITTED_KEY = 'eq_lead_submitted';

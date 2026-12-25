@@ -13,15 +13,12 @@ export type SupportedLang = 'en' | 'hi' | 'mr' | 'gu';
 
 export const TRACKED_SECTIONS: { id: string; label: string }[] = [
   { id: 'top', label: 'Hero & Enquiry Form' },
-  { id: 'programs', label: 'Academic Tracks & Study Kit' },
-  { id: 'solo_vs_franchise', label: 'Solo vs. EduQuantum' },
-  { id: 'economics', label: 'Unit Economics & ROI' },
-  { id: 'models', label: 'SIP Track & 18-Point Matrix' },
-  { id: 'results', label: '2026 NEET & JEE Toppers' },
-  { id: 'roadmap', label: 'Screening & 7-Step Roadmap' },
-  { id: 'network', label: '11-City India Map' },
-  { id: 'stories', label: 'Partner Success Stories' },
+  { id: 'audience', label: 'Who We Help' },
+  { id: 'services', label: 'Core Services' },
+  { id: 'process', label: '3-Step Launch Process' },
+  { id: 'models', label: 'Advance vs. Premium Models' },
   { id: 'founder', label: 'G.G. Sir Founder Profile' },
+  { id: 'stories', label: 'Partner Stories & Network' },
   { id: 'faculty', label: 'Kota Faculty Team' },
   { id: 'gallery', label: 'Campus Gallery & Footer' },
 ];

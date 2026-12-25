@@ -2,11 +2,9 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } fr
 import { AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
-  Trophy,
   MapPin,
   MessageCircle,
   Smartphone,
-  Star,
   Globe,
   Instagram,
   ShieldCheck,
@@ -15,12 +13,9 @@ import {
   Zap,
   Target,
   Users,
-  Award,
   BookOpen,
   Download,
-  Clock,
   Check,
-  Minus,
   CheckCircle2,
   Lock,
   Phone,
@@ -45,15 +40,11 @@ import {
   CALL_NUMBER
 } from './src/constants/faculties';
 import {
-  ACADEMIC_PROGRAMS,
-  INFORMATION_BULLETIN,
   LEGACY_STATS,
-  SALIENT_FEATURES,
-  SOLO_VS_FRANCHISE
+  NETWORK_CITIES
 } from './src/constants/franchiseData';
-import { ProfitEstimator } from './src/components/ProfitEstimator';
-import { SipComparisonSection } from './src/components/SipComparisonSection';
-import { ToppersAndRoadmapSection } from './src/components/ToppersAndRoadmapSection';
+import { getServiceShowcase } from './src/constants/serviceShowcase';
+import { ModelSummaryCards } from './src/components/ModelSummaryCards';
 import { LeadGateModal } from './src/components/LeadGateModal';
 import {
   RecurringEnquiryPopup,
@@ -90,7 +81,6 @@ const AdminDashboardModal = React.lazy(() =>
 );
 
 const SHOW_RESULT_CLAIMS = false;
-const SHOW_BADGES = false;
 
 const getActiveRoute = (): AppRoute => {
   if (typeof window === 'undefined') return 'home';
@@ -597,6 +587,7 @@ const App: React.FC = () => {
   );
 
   const copy = useMemo(() => getSharedCopy(currentLang), [currentLang]);
+  const s = useMemo(() => getServiceShowcase(currentLang), [currentLang]);
 
   const heroRoleOptions = useMemo(
     () => [
@@ -871,34 +862,25 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FDFDFD] text-slate-900 selection:bg-[#D4AF37] selection:text-white pb-24 md:pb-0" lang={currentLang}>
-      {/* Session Banner (Non-sticky to preserve mobile viewport) */}
-      <div className="bg-[#D4AF37] text-[#002D62] py-2 px-4">
-        <div className="container mx-auto flex justify-center items-center gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-center">
-          <Clock size={14} className="shrink-0" />
-          <span>{t.urgency_bar}</span>
-        </div>
-      </div>
-
-      {/* Institutional Announcement + Language Strip (Non-sticky to preserve mobile viewport) */}
+      {/* Single Slim Language & Heritage Bar (Non-sticky to preserve mobile viewport) */}
       <div className="bg-[#002D62] text-white py-2 px-4 border-b border-white/10">
-        <div className="container mx-auto max-w-7xl flex flex-col sm:flex-row justify-center sm:justify-between items-center gap-2 text-[10px] md:text-xs font-bold tracking-wider">
-          <div className="flex items-center justify-center gap-2.5 text-center">
-            <span className="flex items-center gap-1.5 text-[#D4AF37]">
-              <Star size={12} fill="currentColor" className="shrink-0" /> {t.nav_announcement}
-            </span>
-            <span className="hidden sm:inline text-white/25" aria-hidden="true">·</span>
-            <span className="hidden sm:inline text-slate-200">{t.nav_estd}</span>
+        <div className="container mx-auto max-w-7xl flex flex-wrap justify-between items-center gap-2 text-[11px] font-medium">
+          <div className="flex items-center gap-2 text-slate-200">
+            <span className="text-[#D4AF37] font-semibold">Kota, Rajasthan</span>
+            <span className="text-white/25" aria-hidden="true">·</span>
+            <span>{t.nav_estd}</span>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto hide-scroll">
+          <div className="flex items-center gap-1.5 max-w-full overflow-x-auto hide-scroll">
             <Globe size={12} className="text-[#D4AF37] shrink-0" />
             {languages.map((l) => (
               <button
                 key={l.code}
+                type="button"
                 onClick={() => changeLang(l.code)}
-                className={`whitespace-nowrap px-2.5 py-1 rounded text-[10px] font-bold transition-colors ${
+                className={`whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
                   currentLang === l.code
                     ? 'bg-[#D4AF37] text-[#002D62]'
-                    : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                    : 'text-slate-200 hover:bg-white/10'
                 }`}
               >
                 {l.name}
@@ -908,84 +890,72 @@ const App: React.FC = () => {
         </div>
       </div>
 
-      {/* Compact Single-Row Sticky Navigation Header (3-Zone Top Bar Contract) */}
+      {/* Clean 3-Zone Sticky Navigation Bar (Brand · 4 Links · 1 Primary Action) */}
       <nav className="glass-header sticky top-0 z-50 border-b border-slate-200 py-2.5">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex items-center justify-between gap-3 sm:gap-6">
-            {/* Zone 1: Brand Mark */}
+          <div className="flex items-center justify-between gap-4 sm:gap-8">
             <a href="#top" className="shrink-0 flex items-center min-w-0">
               <img
                 src={LOGO_URL}
                 alt={BRAND_NAME}
-                className="h-8 sm:h-9 md:h-11 max-w-[155px] sm:max-w-none object-contain"
+                className="h-8 sm:h-9 md:h-10 max-w-[155px] sm:max-w-none object-contain"
                 referrerPolicy="no-referrer"
               />
             </a>
 
-            {/* Zone 2: Clean Single-Line Nav Links */}
-            <div className="hidden lg:flex items-center gap-6 text-xs font-bold text-[#002D62]">
-              <a href="#programs" className="hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0">Programs</a>
-              <a href="#economics" className="hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0">Unit Economics</a>
-              <a href="#models" className="hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0">SIP Models</a>
-              <a href="#results" className="hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0">2026 Toppers</a>
-              <a href="#roadmap" className="hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0">Roadmap</a>
+            <div className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-700">
+              <a href="#services" className="hover:text-[#002D62] transition-colors whitespace-nowrap shrink-0">
+                {s.nav_services}
+              </a>
+              <a href="#models" className="hover:text-[#002D62] transition-colors whitespace-nowrap shrink-0">
+                {s.nav_models}
+              </a>
+              <a href="#faculty" className="hover:text-[#002D62] transition-colors whitespace-nowrap shrink-0">
+                {s.nav_team}
+              </a>
+              <a href="#stories" className="hover:text-[#002D62] transition-colors whitespace-nowrap shrink-0">
+                {s.nav_stories}
+              </a>
             </div>
 
-            {/* Zone 3: Proposal Download & Apply */}
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => openLeadGate('proposal_pdf')}
-                className="hidden sm:inline-flex items-center gap-1.5 text-[#002D62] font-black text-xs hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Download size={15} /> {t.nav_download}
-              </button>
-              <button
-                type="button"
-                onClick={() => openLeadGate('apply')}
-                className="bg-[#002D62] text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-black text-[11px] sm:text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {t.nav_apply}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => openLeadGate('fee_structure')}
+              className="bg-[#002D62] text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {s.nav_cta}
+            </button>
           </div>
         </div>
       </nav>
 
-      {/* Hero Section (Mobile: Headline + short desc -> 2-step form -> extras; Desktop: classic 2-col layout) */}
-      <section id="top" className="bg-luxury text-white pt-7 pb-12 lg:pt-24 lg:pb-28 overflow-hidden relative">
-        <div className="container mx-auto px-4 max-w-7xl relative z-10 flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-14 lg:items-center">
+      {/* Hero Section (Service-First Headline + 2-Step Enquiry Form) */}
+      <section id="top" className="bg-luxury text-white pt-8 pb-12 lg:pt-20 lg:pb-24 overflow-hidden relative">
+        <div className="container mx-auto px-4 max-w-7xl relative z-10 flex flex-col lg:grid lg:grid-cols-12 gap-7 lg:gap-14 lg:items-center">
           <div className="contents lg:block lg:col-span-7 lg:text-left">
             <div className="order-1 text-center lg:text-left">
-              <p className="inline-flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2.5 lg:mb-3.5">
-                <Trophy size={14} className="shrink-0" /> {t.hero_badge}
+              <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-3">
+                {s.hero_kicker}
               </p>
 
-              <h1 className="text-[29px] sm:text-5xl lg:text-7xl font-brand font-black leading-[1.1] mb-3 lg:mb-5 [text-wrap:balance]">
-                {t.hero_title_p1}
+              <h1 className="text-[30px] sm:text-5xl lg:text-6xl font-brand font-black leading-[1.12] mb-4 [text-wrap:balance]">
+                {s.hero_headline_before}
                 <span className="text-[#D4AF37]">{BRAND_NAME}</span>
-                {t.hero_title_p2}
+                {s.hero_headline_after}
               </h1>
 
-              <p className="lg:hidden text-sm sm:text-base text-slate-200 max-w-xl mx-auto font-normal leading-snug mb-1">
-                {copy.hero_short_desc}
+              <p className="lg:hidden text-sm text-slate-200 max-w-xl mx-auto font-normal leading-relaxed mb-1">
+                {s.hero_short}
               </p>
-              <p className="hidden lg:block text-xl text-slate-200 max-w-2xl font-normal leading-relaxed mb-7">
-                {t.hero_desc}
+              <p className="hidden lg:block text-lg text-slate-200 max-w-2xl font-normal leading-relaxed mb-6">
+                {s.hero_sub}
               </p>
             </div>
 
-            <div className="order-3 text-center lg:text-left pt-2 lg:pt-0">
-              {/* Unboxed Program Stream Summary */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 sm:gap-x-3 gap-y-1.5 text-[11px] sm:text-xs font-bold text-[#D4AF37] mb-6 lg:mb-8">
-                <span>NEET (UG)</span>
-                <span aria-hidden="true" className="text-white/30">·</span>
-                <span>JEE (Main + Advanced)</span>
-                <span aria-hidden="true" className="text-white/30">·</span>
-                <span>JEE (Main)</span>
-                <span aria-hidden="true" className="text-white/30">·</span>
-                <span>Pre-Nurture Class 6th–12th</span>
-              </div>
+            <div className="order-3 text-center lg:text-left pt-1 lg:pt-0">
+              <p className="text-xs font-semibold text-[#D4AF37] mb-6 lg:mb-8">
+                {s.hero_tracks}
+              </p>
 
               {/* Lead-Gated Proposal Download CTA */}
               <div className="flex justify-center lg:justify-start mb-8 lg:mb-12">
@@ -1259,258 +1229,223 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Clean Trust Bar (Badges gated behind SHOW_BADGES until certificates are verified) */}
-      <div className="bg-white py-6 sm:py-8 border-b border-slate-200">
+      {/* 1. Who We Help (Equal Focus: Owners · Teachers · Investors) */}
+      <section className="py-16 md:py-24 bg-white border-b border-slate-200" id="audience">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div
-            className={
-              SHOW_BADGES
-                ? 'grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-4 sm:gap-8 md:gap-14 text-slate-600'
-                : 'flex flex-wrap items-center justify-center gap-6 text-slate-600'
-            }
-          >
-            {SHOW_BADGES && (
-              <>
-                <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-                  <ShieldCheck className="text-[#D4AF37] shrink-0" size={18} /> ISO 9001:2015
-                </div>
-                <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-                  <Award className="text-[#D4AF37] shrink-0" size={18} /> Startup India
-                </div>
-                <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-                  <Star className="text-[#D4AF37] shrink-0" size={18} /> 4.9/5 Rating
-                </div>
-              </>
-            )}
-            <div className="flex items-center justify-center gap-2 font-black text-xs sm:text-base md:text-lg text-[#002D62]">
-              <Trophy className="text-[#D4AF37] shrink-0" size={18} /> 14 Years of Excellence
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Academic Programs, Information Bulletin & Verified Legacy Stats (PDF Pages 1–2) */}
-      <section className="py-20 md:py-24 bg-white border-b border-slate-200" id="programs">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid lg:grid-cols-12 gap-10 items-start mb-16">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
-                Academic Session 2027–28 · Courses & Offerings
-              </p>
-              <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-6">
-                Four High-Demand Academic Tracks
-              </h2>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {ACADEMIC_PROGRAMS.map((prog) => (
-                  <div
-                    key={prog.title}
-                    className="p-6 rounded-2xl bg-slate-50 border border-slate-200"
-                  >
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] mb-1">
-                      {prog.target}
-                    </div>
-                    <h3 className="text-lg font-black text-[#002D62]">{prog.title}</h3>
-                    <p className="text-xs font-semibold text-slate-500 mt-1">{prog.subtitle}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 bg-[#002D62] text-white rounded-3xl overflow-hidden border border-[#002D62]">
-              <div className="aspect-[4/3] w-full overflow-hidden border-b border-white/10 bg-slate-900">
-                <img
-                  src={studyKitImg}
-                  alt="EduQuantum Kota Hard Copy Study Modules, CBT Analytics Tablet, Student Bag & OMR Sheet"
-                  width={1200}
-                  height={900}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-7 md:p-8">
-                <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-1.5">
-                  Information Bulletin & Student Kit
-                </p>
-                <h3 className="text-xl md:text-2xl font-brand font-black mb-5">
-                  Turnkey Print + Digital Deliverables
-                </h3>
-                <ul className="space-y-2.5 mb-6">
-                  {INFORMATION_BULLETIN.map((item) => (
-                    <li key={item} className="flex items-center gap-3 text-sm font-bold text-slate-100">
-                      <CheckCircle2 size={16} className="text-[#D4AF37] shrink-0" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-4 border-t border-white/15">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5">
-                    Classroom Salient Features
-                  </p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#D4AF37] font-semibold">
-                    {SALIENT_FEATURES.map((feat, idx) => (
-                      <React.Fragment key={feat}>
-                        <span>{feat}</span>
-                        {idx < SALIENT_FEATURES.length - 1 && (
-                          <span className="text-white/25" aria-hidden="true">·</span>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 4-Card Legacy Proof Strip (Responsive padding & text scale on mobile) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {LEGACY_STATS.map((stat) => (
-              <div
-                key={stat.label}
-                className="p-4 sm:p-6 md:p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center"
-              >
-                <div className="text-2xl sm:text-3xl md:text-4xl font-black text-[#002D62] tabular-nums mb-1">
-                  {stat.value}
-                </div>
-                <div className="text-xs md:text-sm font-black text-[#002D62] mb-1 leading-snug">
-                  {stat.label}
-                </div>
-                <div className="text-[11px] font-semibold text-slate-500">{stat.detail}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Comparative Operational Analysis: Solo Venture vs. EduQuantum Franchise (PDF Page 3) */}
-      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200" id="solo_vs_franchise">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid lg:grid-cols-12 gap-8 items-center mb-10 md:mb-12">
-            <div className="lg:col-span-6 text-center lg:text-left">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-                Comparative Operational Analysis
-              </p>
-              <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
-                {t.comp_title}
-              </h2>
-              <p className="text-slate-600 text-sm md:text-base">{t.comp_subtitle}</p>
-            </div>
-            <div className="lg:col-span-6">
-              <div className="aspect-video rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
-                <img
-                  src={kotaClassroomImg}
-                  alt="Kota Smartboard Classroom Mentorship with JEE & NEET Students"
-                  width={1200}
-                  height={675}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Mobile Card View (Zero Horizontal Cut-Off) */}
-          <div className="md:hidden space-y-4">
-            {SOLO_VS_FRANCHISE.map((row) => (
-              <div
-                key={row.pillar}
-                className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm"
-              >
-                <div className="text-sm font-black text-[#002D62]">{row.pillar}</div>
-                <div className="p-3 rounded-xl bg-slate-50 text-xs text-slate-600">
-                  <div className="font-bold uppercase tracking-wider text-[10px] text-slate-400 mb-1">
-                    {t.comp_trad_title}
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Minus size={14} className="text-slate-400 mt-0.5 shrink-0" />
-                    <span>{row.solo}</span>
-                  </div>
-                </div>
-                <div className="p-3 rounded-xl bg-amber-50/60 border border-[#D4AF37]/30 text-xs font-semibold text-[#002D62]">
-                  <div className="font-black uppercase tracking-wider text-[10px] text-[#002D62]/70 mb-1">
-                    {t.comp_edu_title}
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Check size={14} className="text-emerald-600 mt-0.5 shrink-0" strokeWidth={3} />
-                    <span>{row.eduquantum}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop 3-Column Comparison Table */}
-          <div className="hidden md:block bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#002D62] text-white text-xs uppercase tracking-wider">
-                    <th className="py-5 px-6 font-black">Metric / Operational Pillar</th>
-                    <th className="py-5 px-6 font-black text-slate-300">{t.comp_trad_title}</th>
-                    <th className="py-5 px-6 font-black bg-[#D4AF37] text-[#002D62]">
-                      {t.comp_edu_title}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {SOLO_VS_FRANCHISE.map((row) => (
-                    <tr key={row.pillar} className="hover:bg-slate-50/70">
-                      <td className="py-5 px-6 font-black text-[#002D62] align-top w-1/4">
-                        {row.pillar}
-                      </td>
-                      <td className="py-5 px-6 text-slate-500 align-top">
-                        <div className="flex items-start gap-2.5">
-                          <Minus size={15} className="text-slate-400 mt-1 shrink-0" />
-                          <span>{row.solo}</span>
-                        </div>
-                      </td>
-                      <td className="py-5 px-6 font-semibold text-[#002D62] bg-amber-50/25 align-top">
-                        <div className="flex items-start gap-2.5">
-                          <Check size={15} className="text-emerald-600 mt-1 shrink-0" strokeWidth={3} />
-                          <span>{row.eduquantum}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Financial Architecture, Unit Economics & Profit Estimator (PDF Page 3) */}
-      <section className="py-20 md:py-24 bg-white border-b border-slate-200" id="economics">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-              Unit Economics & ROI Model
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-2">
+              {s.audience_kicker}
             </p>
-            <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
-              {t.profit_title}
+            <h2 className="text-3xl md:text-4xl font-brand font-black text-[#002D62] mb-3 [text-wrap:balance]">
+              {s.audience_title}
             </h2>
-            <p className="text-slate-600 text-sm md:text-base">{t.profit_subtitle}</p>
-            <p className="text-xs font-semibold text-slate-500 mt-1.5">{t.profit_disclaimer}</p>
+            <p className="text-slate-600 text-sm md:text-base leading-relaxed">
+              {s.audience_subtitle}
+            </p>
           </div>
-          <ProfitEstimator onOpenGate={openLeadGate} />
+
+          <div className="grid md:grid-cols-3 gap-6 items-stretch">
+            {s.audiences.map((aud) => (
+              <div
+                key={aud.id}
+                className="rounded-3xl border border-slate-200 bg-slate-50 p-7 flex flex-col justify-between transition-colors hover:border-[#D4AF37]"
+              >
+                <div>
+                  <h3 className="text-xl font-brand font-black text-[#002D62] mb-2.5">
+                    {aud.title}
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                    {aud.summary}
+                  </p>
+                  <ul className="space-y-2.5 mb-7 border-t border-slate-200 pt-4">
+                    {aud.points.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2.5 text-sm text-slate-700">
+                        <Check size={15} className="text-emerald-600 shrink-0 mt-0.5" strokeWidth={2.5} />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openLeadGate('apply', { initialRole: aud.roleValue })
+                  }
+                  className="inline-flex items-center gap-2 text-sm font-bold text-[#002D62] hover:text-[#D4AF37] transition-colors cursor-pointer self-start"
+                >
+                  <span>{aud.cta}</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* SIP Models (18-Point Matrix), Capital/15% Royalty Terms & 7-Unit Architecture (PDF Pages 4–5) */}
-      <SipComparisonSection onOpenGate={openLeadGate} />
+      {/* 2. Core Services Asymmetric Bento Grid (6 Turnkey Pillars) */}
+      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200" id="services">
+        <div className="container mx-auto px-4 max-w-7xl">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-12">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-2">
+                {s.services_kicker}
+              </p>
+              <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-3 [text-wrap:balance]">
+                {s.services_title}
+              </h2>
+              <p className="text-slate-600 text-sm md:text-base leading-relaxed">
+                {s.services_subtitle}
+              </p>
+            </div>
+            <p className="text-xs text-slate-600 max-w-md lg:text-right leading-relaxed">
+              <span className="font-bold text-[#002D62]">{s.services_tracks_label}</span>{' '}
+              {s.services_tracks_list}
+            </p>
+          </div>
 
-      {/* Verified 2026 Toppers, Screening & Launch Roadmap, and 11-City Network (PDF Pages 6–8) */}
-      <ToppersAndRoadmapSection onOpenGate={openLeadGate} />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {s.services.map((svc, idx) => {
+              const isFeatured = idx < 2;
+              const imgSrc = idx === 0 ? studyKitImg : kotaClassroomImg;
+              const imgAlt =
+                idx === 0
+                  ? 'EduQuantum Kota Study Modules, DPPs and Student Kit'
+                  : 'Kota Classroom Faculty Support and Academic Mentorship';
+
+              if (isFeatured) {
+                return (
+                  <div
+                    key={svc.num}
+                    className="md:col-span-2 lg:col-span-2 rounded-3xl border border-slate-200 bg-white overflow-hidden grid sm:grid-cols-12 items-stretch"
+                  >
+                    <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto bg-slate-900 overflow-hidden">
+                      <img
+                        src={imgSrc}
+                        alt={imgAlt}
+                        width={600}
+                        height={450}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
+                    <div className="sm:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
+                      <div>
+                        <span className="text-xs font-bold text-[#D4AF37] tabular-nums">
+                          {svc.num}.
+                        </span>
+                        <h3 className="text-xl font-brand font-black text-[#002D62] mt-1.5 mb-2.5">
+                          {svc.title}
+                        </h3>
+                        <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                          {svc.desc}
+                        </p>
+                      </div>
+                      <p className="text-xs font-semibold text-[#002D62] pt-3 border-t border-slate-100">
+                        {svc.outcome}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={svc.num}
+                  className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="text-xs font-bold text-[#D4AF37] tabular-nums">
+                      {svc.num}.
+                    </span>
+                    <h3 className="text-lg font-brand font-black text-[#002D62] mt-1.5 mb-2.5">
+                      {svc.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                      {svc.desc}
+                    </p>
+                  </div>
+                  <p className="text-xs font-semibold text-[#002D62] pt-3 border-t border-slate-100">
+                    {svc.outcome}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Simple 3-Step Launch Process */}
+      <section className="py-16 md:py-20 bg-white border-b border-slate-200" id="process">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-2">
+                {s.process_kicker}
+              </p>
+              <h2 className="text-3xl md:text-4xl font-brand font-black text-[#002D62] [text-wrap:balance]">
+                {s.process_title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => openLeadGate('city_check')}
+              className="self-start md:self-auto px-6 py-3 bg-[#002D62] hover:bg-blue-900 text-white rounded-xl font-bold text-xs inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {s.process_cta} <ArrowRight size={15} />
+            </button>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 pt-6 border-t border-slate-200">
+            {s.steps.map((step) => (
+              <div key={step.num} className="space-y-2.5">
+                <div className="text-3xl font-brand font-black text-[#D4AF37] tabular-nums">
+                  {step.num}
+                </div>
+                <h3 className="text-lg font-bold text-[#002D62]">{step.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Two Simple Franchise Models (Advance vs. Premium Summary Cards + Lead Gate) */}
+      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200" id="models">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-2">
+              {s.models_kicker}
+            </p>
+            <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-3 [text-wrap:balance]">
+              {s.models_title}
+            </h2>
+            <p className="text-slate-600 text-sm md:text-base leading-relaxed">
+              {s.models_subtitle}
+            </p>
+          </div>
+
+          <ModelSummaryCards
+            lang={currentLang}
+            onOpenGate={openLeadGate}
+            showPageLink
+            onOpenFranchisePage={() => navigateTo('franchise')}
+          />
+        </div>
+      </section>
 
       {/* Partner Success Stories Carousel */}
-      <section className="py-20 md:py-24 bg-slate-50 border-b border-slate-200" id="stories">
+      <section className="py-16 md:py-24 bg-white border-b border-slate-200" id="stories">
         <div className="container mx-auto px-4 max-w-5xl">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-5xl font-brand font-black text-[#002D62] mb-4 [text-wrap:balance]">
               {t.success_title}
             </h2>
-            <div className="w-20 h-1.5 bg-[#D4AF37] mx-auto rounded-full" />
+            <p className="text-xs md:text-sm text-slate-600 max-w-3xl mx-auto leading-relaxed">
+              <span className="font-bold text-[#002D62]">{s.network_label}</span>{' '}
+              {NETWORK_CITIES.map((c) => c.city).join(' · ')}
+            </p>
           </div>
 
           <div className="relative">
@@ -1621,41 +1556,57 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Founder Profile (17+ Years, Zero IIT Guwahati Mentions) */}
+      {/* Founder Profile & Legacy Trust Proof */}
       <section className="py-16 md:py-24 bg-[#002D62] text-white overflow-hidden" id="founder">
-        <div className="container mx-auto px-4 max-w-6xl flex flex-col lg:flex-row items-center gap-10 md:gap-20">
-          <div className="lg:w-5/12 relative w-full max-w-md mx-auto lg:max-w-none">
-            <img
-              src={FOUNDER_IMAGE}
-              alt={FOUNDER_NAME}
-              width={600}
-              height={750}
-              loading="lazy"
-              decoding="async"
-              className="relative z-10 rounded-3xl shadow-2xl border border-white/15 w-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-            <div className="absolute bottom-3 right-3 md:-bottom-7 md:-right-7 bg-white text-[#002D62] px-5 py-3.5 md:px-7 md:py-5 rounded-2xl shadow-2xl z-20 border-2 border-[#D4AF37]">
-              <div className="text-2xl md:text-4xl font-black tabular-nums">17+</div>
-              <div className="text-[10px] uppercase font-black text-slate-500 tracking-wider">
-                {t.exp_text}
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="flex flex-col lg:flex-row items-center gap-10 md:gap-16">
+            <div className="lg:w-5/12 relative w-full max-w-md mx-auto lg:max-w-none">
+              <img
+                src={FOUNDER_IMAGE}
+                alt={FOUNDER_NAME}
+                width={600}
+                height={750}
+                loading="lazy"
+                decoding="async"
+                className="relative z-10 rounded-3xl border border-white/15 w-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute bottom-3 right-3 md:-bottom-5 md:-right-5 bg-white text-[#002D62] px-5 py-3 md:px-6 md:py-4 rounded-2xl shadow-xl z-20 border border-[#D4AF37]">
+                <div className="text-2xl md:text-3xl font-black tabular-nums">17+</div>
+                <div className="text-[11px] font-semibold text-slate-600">
+                  {t.exp_text}
+                </div>
               </div>
+            </div>
+
+            <div className="lg:w-7/12 text-center lg:text-left mt-4 lg:mt-0">
+              <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-3">
+                {t.founder_badge}
+              </p>
+              <h2 className="text-3xl md:text-5xl font-brand font-black mb-4 leading-tight [text-wrap:balance]">
+                {t.founder_title}
+              </h2>
+              <h3 className="text-xl md:text-2xl font-bold text-[#D4AF37] mb-5">
+                {FOUNDER_NAME} ({FOUNDER_NICKNAME})
+              </h3>
+              <p className="text-base md:text-lg text-slate-200 leading-relaxed font-normal max-w-2xl mx-auto lg:mx-0">
+                “{t.founder_quote}”
+              </p>
             </div>
           </div>
 
-          <div className="lg:w-7/12 text-center lg:text-left mt-6 lg:mt-0">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-              {t.founder_badge}
-            </p>
-            <h2 className="text-3xl md:text-5xl font-brand font-black mb-5 leading-tight [text-wrap:balance]">
-              {t.founder_title}
-            </h2>
-            <h3 className="text-xl md:text-2xl font-bold text-[#D4AF37] mb-6">
-              {FOUNDER_NAME} ({FOUNDER_NICKNAME})
-            </h3>
-            <p className="text-base md:text-lg text-slate-200 leading-relaxed font-normal max-w-2xl mx-auto lg:mx-0">
-              “{t.founder_quote}”
-            </p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mt-14 pt-10 border-t border-white/15">
+            {LEGACY_STATS.map((stat) => (
+              <div key={stat.label} className="text-center lg:text-left">
+                <div className="text-2xl sm:text-3xl md:text-4xl font-brand font-black text-[#D4AF37] tabular-nums">
+                  {stat.value}
+                </div>
+                <div className="text-xs sm:text-sm font-semibold text-white mt-1 leading-snug">
+                  {stat.label}
+                </div>
+                <div className="text-xs text-slate-300 mt-0.5">{stat.detail}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

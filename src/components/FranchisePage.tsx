@@ -2,11 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
-  X,
   ChevronDown,
-  ShieldCheck,
-  Trophy,
   MapPin,
   Phone,
   MessageCircle,
@@ -16,13 +12,13 @@ import {
 } from 'lucide-react';
 import {
   BRAND_NAME,
-  FOUNDER_NICKNAME,
   LEGAL_ENTITY_NAME,
   LOGO_URL,
   WHATSAPP_NUMBER,
   CALL_NUMBER,
 } from '../constants/faculties';
-import { SIP_MATRIX_ROWS, MatrixValue } from '../constants/franchiseData';
+import { getServiceShowcase } from '../constants/serviceShowcase';
+import { ModelSummaryCards } from './ModelSummaryCards';
 import { analyticsTracker } from '../lib/analyticsTracker';
 import { normalizeIndianPhone, sanitizePhoneDraft } from '../utils/phone';
 import {
@@ -41,43 +37,6 @@ interface FranchisePageProps {
   onLeadSubmitted?: () => void;
 }
 
-const FAQ_ITEMS = [
-  {
-    q: 'What is the Association & Setup Fee for an EduQuantum Kota center?',
-    a: 'Association fee and center setup costs depend on your city tier and chosen format (Advance or Premium SIP). Clear fee structure is shared on request after a brief city availability and profile review.'
-  },
-  {
-    q: 'How does the 15% annual royalty work?',
-    a: 'Partners pay a transparent 15% annual royalty on total center revenue. This supports ongoing Kota-standard academic updates, DPPs, test series, CBT platform access, centralized faculty guidance, and brand marketing support.'
-  },
-  {
-    q: 'What is included in the Premium vs Advance partnership model?',
-    a: 'Both models include brand rights, infrastructure setup guidance, faculty recruitment & training, study material & student kits, test papers & DPPs, live orientation, printable promotional designs, and the first 100 digital leads. Premium adds emergency faculty replacement & damage-control backup, 6 offline school seminars (vs 2 in Advance), and full E-Learning App access.'
-  },
-  {
-    q: 'How long does it take to launch a city center?',
-    a: 'Typical onboarding follows 4 screening stages (Profile Screening, Compliance, Management Interaction, MOU Signing) followed by classroom branding, hiring, and local launch seminars ahead of the 2027–28 Academic Session.'
-  }
-];
-
-const renderCell = (val: MatrixValue) => {
-  if (val === true) {
-    return (
-      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700">
-        <Check size={14} strokeWidth={3} />
-      </span>
-    );
-  }
-  if (val === false) {
-    return (
-      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-50 text-red-500">
-        <X size={14} strokeWidth={3} />
-      </span>
-    );
-  }
-  return <span className="text-xs md:text-sm font-black text-[#002D62] tabular-nums">{val}</span>;
-};
-
 export const FranchisePage: React.FC<FranchisePageProps> = ({
   onBackHome,
   onOpenPrivacy,
@@ -86,15 +45,15 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({
   onLeadSubmitted,
 }) => {
   const copy = getSharedCopy(lang);
+  const s = getServiceShowcase(lang);
   const [formData, setFormData] = useState({
     name: '',
     city: '',
     phone: '',
-    role: 'School Owner',
+    role: 'Coaching Owner',
     model: 'Premium Model'
   });
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [mobileModel, setMobileModel] = useState<'premium' | 'advance'>('premium');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitState, setSubmitState] = useState<'idle' | 'success' | 'error'>('idle');
@@ -217,21 +176,21 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({
       <section className="bg-luxury text-white py-12 lg:py-20">
         <div className="container mx-auto px-4 max-w-7xl relative z-10 grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 text-center lg:text-left">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-3">
-              <Trophy size={14} /> Academic Session 2027–28 · Franchise Desk
+            <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-3">
+              {s.hero_kicker}
             </p>
-            <h1 className="text-3xl sm:text-5xl font-brand font-black leading-tight mb-5">
-              Partner With <span className="text-[#D4AF37]">{BRAND_NAME}</span>
+            <h1 className="text-3xl sm:text-5xl font-brand font-black leading-tight mb-5 [text-wrap:balance]">
+              {s.franchise_hero_title}
             </h1>
             <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mx-auto lg:mx-0 leading-relaxed mb-6">
-              Launch a turnkey NEET, JEE & Foundation centre or School Integrated Program (SIP) backed by Kota study material, CBT testing, and centralized faculty support led by {FOUNDER_NICKNAME}.
+              {s.franchise_hero_sub}
             </p>
-            <div className="flex flex-wrap justify-center lg:justify-start gap-4 text-xs font-bold text-[#D4AF37]">
-              <span>Clear fee structure shared on request</span>
-              <span className="text-white/30">·</span>
-              <span>15% Annual Royalty</span>
-              <span className="text-white/30">·</span>
+            <div className="flex flex-wrap justify-center lg:justify-start gap-x-3 gap-y-1 text-xs font-semibold text-[#D4AF37]">
               <span>Advance & Premium Formats</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
+              <span>15% Annual Royalty</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
+              <span>{s.hero_trust_note}</span>
             </div>
           </div>
 
@@ -396,117 +355,46 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({
         </div>
       </section>
 
-      {/* Section 2: Premium vs Advance Comparison */}
-      <section className="py-16 md:py-20 bg-slate-50 border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
-              Model Architecture
+      {/* Section 2: Clean 2-Card Model Summary (Advance vs. Premium) */}
+      <section className="py-16 md:py-24 bg-slate-50 border-b border-slate-200">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-2">
+              {s.models_kicker}
             </p>
-            <h2 className="text-3xl md:text-4xl font-brand font-black text-[#002D62] mb-3">
-              Premium vs. Advance Model Comparison
+            <h2 className="text-3xl md:text-4xl font-brand font-black text-[#002D62] mb-3 [text-wrap:balance]">
+              {s.models_title}
             </h2>
-            <p className="text-sm text-slate-600">
-              15% annual royalty applies on total center revenue. Clear fee structure shared on request.
+            <p className="text-sm md:text-base text-slate-600 leading-relaxed">
+              {s.models_subtitle}
             </p>
           </div>
 
-          <div className="flex md:hidden justify-center mb-5">
-            <div className="inline-flex p-1 bg-white border border-slate-200 rounded-xl shadow-sm">
-              <button
-                type="button"
-                onClick={() => setMobileModel('premium')}
-                className={`px-5 py-2 rounded-lg text-xs font-black ${
-                  mobileModel === 'premium' ? 'bg-[#002D62] text-white' : 'text-slate-600'
-                }`}
-              >
-                Premium Model
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileModel('advance')}
-                className={`px-5 py-2 rounded-lg text-xs font-black ${
-                  mobileModel === 'advance' ? 'bg-[#002D62] text-white' : 'text-slate-600'
-                }`}
-              >
-                Advance Model
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#002D62] text-white">
-                  <th className="py-4 px-5 text-xs md:text-sm font-black uppercase tracking-wider">
-                    Facilities at Study Centre
-                  </th>
-                  <th
-                    className={`py-4 px-5 text-center text-xs md:text-sm font-black uppercase tracking-wider bg-[#D4AF37] text-[#002D62] ${
-                      mobileModel === 'premium' ? 'table-cell' : 'hidden md:table-cell'
-                    }`}
-                  >
-                    Premium Model
-                  </th>
-                  <th
-                    className={`py-4 px-5 text-center text-xs md:text-sm font-black uppercase tracking-wider ${
-                      mobileModel === 'advance' ? 'table-cell' : 'hidden md:table-cell'
-                    }`}
-                  >
-                    Advance Model
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                {SIP_MATRIX_ROWS.map((row, idx) => (
-                  <tr key={row.facility} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
-                    <td className="py-3.5 px-5 font-bold text-[#002D62]">{row.facility}</td>
-                    <td
-                      className={`py-3.5 px-5 text-center bg-amber-50/30 ${
-                        mobileModel === 'premium' ? 'table-cell' : 'hidden md:table-cell'
-                      }`}
-                    >
-                      {renderCell(row.premium)}
-                    </td>
-                    <td
-                      className={`py-3.5 px-5 text-center ${
-                        mobileModel === 'advance' ? 'table-cell' : 'hidden md:table-cell'
-                      }`}
-                    >
-                      {renderCell(row.advance)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ModelSummaryCards lang={lang} onOpenGate={onOpenGate} />
         </div>
       </section>
 
-      {/* Section 3: FAQ (Fee, Royalty 15%, What Is Included) */}
+      {/* Section 3: Concise 4-Item FAQ */}
       <section className="py-16 md:py-20 bg-white border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-4xl">
+        <div className="container mx-auto px-4 max-w-3xl">
           <div className="text-center mb-10">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#D4AF37] mb-2">
-              <ShieldCheck size={14} className="inline mr-1" /> Partnership Terms FAQ
+            <p className="text-xs font-semibold tracking-wide text-[#D4AF37] mb-2">
+              FAQ
             </p>
-            <h2 className="text-3xl md:text-4xl font-brand font-black text-[#002D62]">
-              Frequently Asked Questions
+            <h2 className="text-3xl md:text-4xl font-brand font-black text-[#002D62] [text-wrap:balance]">
+              {s.franchise_faq_title}
             </h2>
           </div>
 
-          <div className="space-y-3">
-            {FAQ_ITEMS.map((item, idx) => {
+          <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+            {s.franchise_faqs.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div
-                  key={item.q}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden"
-                >
+                <div key={item.q}>
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-black text-sm md:text-base text-[#002D62]"
+                    className="w-full py-5 text-left flex items-center justify-between gap-4 font-bold text-sm md:text-base text-[#002D62] hover:text-[#D4AF37] transition-colors cursor-pointer"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
@@ -515,7 +403,7 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-6 pb-5 text-xs md:text-sm text-slate-600 leading-relaxed border-t border-slate-200/70 pt-3 bg-white">
+                    <div className="pb-5 text-sm text-slate-600 leading-relaxed">
                       {item.a}
                     </div>
                   )}
