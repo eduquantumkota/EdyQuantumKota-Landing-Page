@@ -443,6 +443,9 @@ const App: React.FC = () => {
 
   useEffect(() => {
     applyPageSeo(activeRoute);
+    if (activeRoute === 'home') {
+      analyticsTracker.observeSections();
+    }
   }, [activeRoute]);
 
   useEffect(() => {

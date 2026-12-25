@@ -57,6 +57,8 @@ class AnalyticsTracker {
   private leadSubmitted = false;
 
   private createdInFirestore = false;
+  private createPromise: Promise<boolean> | null = null;
+  private observer: IntersectionObserver | null = null;
   private lastSyncedScroll = 0;
   private lastSyncedSectionsCount = 0;
   private lastSyncedActionsCount = 0;
@@ -66,17 +68,30 @@ class AnalyticsTracker {
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private isInitialized = false;
 
+  public observeSections(): void {
+    if (typeof window === 'undefined' || !this.observer) return;
+    window.setTimeout(() => {
+      if (!this.observer) return;
+      for (const sec of TRACKED_SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (el) this.observer.observe(el);
+      }
+    }, 300);
+  }
+
   public init(initialLang: string): () => void {
     if (this.isInitialized || typeof window === 'undefined') return () => {};
     this.isInitialized = true;
     this.language = this.normalizeLang(initialLang);
-    this.lastSyncedLang = this.language;
+    if (!this.createdInFirestore) {
+      this.lastSyncedLang = this.language;
+    }
     captureAdAttribution();
 
-    // Initial deferred session creation (1.8s delay avoids counting instant bot bounces)
+    // Initial deferred session creation (800ms avoids instant bot bounces while catching real ad visitors)
     const bootTimer = setTimeout(() => {
       void this.ensureSessionCreated();
-    }, 1800);
+    }, 800);
 
     // Scroll depth listener (throttled in memory, synced only on meaningful milestones)
     let scrollTick = false;
@@ -128,14 +143,8 @@ class AnalyticsTracker {
         },
         { threshold: 0.25 }
       );
-
-      // Observe tracked sections after brief render tick
-      setTimeout(() => {
-        for (const sec of TRACKED_SECTIONS) {
-          const el = document.getElementById(sec.id);
-          if (el) observer?.observe(el);
-        }
-      }, 400);
+      this.observer = observer;
+      this.observeSections();
     }
 
     // Flush cleanly when visitor switches tabs or leaves page
@@ -148,10 +157,18 @@ class AnalyticsTracker {
 
     return () => {
       clearTimeout(bootTimer);
-      if (this.debounceTimer) clearTimeout(this.debounceTimer);
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = null;
+      }
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       observer?.disconnect();
+      if (this.observer === observer) {
+        this.observer = null;
+      }
+      // Reset flag so React StrictMode re-mounts cleanly re-attach listeners & boot timer
+      this.isInitialized = false;
     };
   }
 
@@ -182,37 +199,45 @@ class AnalyticsTracker {
     return Math.min(86400, Math.max(0, elapsed));
   }
 
-  private async ensureSessionCreated(): Promise<void> {
-    if (this.createdInFirestore) return;
-    this.createdInFirestore = true;
-    const path = `visitor_sessions/${this.sessionId}`;
+  private async ensureSessionCreated(): Promise<boolean> {
+    if (this.createdInFirestore) return true;
+    if (this.createPromise) return this.createPromise;
+
     const sectionsArray = Array.from(this.sectionsViewed).slice(0, 15);
     const actionsArray = this.actions.slice(0, 25);
 
-    try {
-      await setDoc(doc(db, 'visitor_sessions', this.sessionId), {
-        sessionId: this.sessionId,
-        deviceType: window.innerWidth < 768 ? 'mobile' : 'desktop',
-        viewportWidth: Math.min(8000, Math.max(200, Math.round(window.innerWidth))),
-        language: this.language,
-        referrer: getSanitizedReferrer(),
-        maxScrollDepth: this.maxScrollDepth,
-        sectionsViewed: sectionsArray,
-        actions: actionsArray,
-        durationSeconds: this.getDurationSeconds(),
-        leadSubmitted: this.leadSubmitted,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      this.lastSyncedScroll = this.maxScrollDepth;
-      this.lastSyncedSectionsCount = sectionsArray.length;
-      this.lastSyncedActionsCount = actionsArray.length;
-      this.lastSyncedLang = this.language;
-      this.lastSyncedLeadSubmitted = this.leadSubmitted;
-    } catch (error) {
-      this.createdInFirestore = false;
-      console.warn('Analytics session init skipped:', error);
-    }
+    this.createPromise = (async () => {
+      try {
+        await setDoc(doc(db, 'visitor_sessions', this.sessionId), {
+          sessionId: this.sessionId,
+          deviceType: window.innerWidth < 768 ? 'mobile' : 'desktop',
+          viewportWidth: Math.min(8000, Math.max(200, Math.round(window.innerWidth))),
+          language: this.language,
+          referrer: getSanitizedReferrer(),
+          maxScrollDepth: this.maxScrollDepth,
+          sectionsViewed: sectionsArray,
+          actions: actionsArray,
+          durationSeconds: this.getDurationSeconds(),
+          leadSubmitted: this.leadSubmitted,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        this.createdInFirestore = true;
+        this.lastSyncedScroll = this.maxScrollDepth;
+        this.lastSyncedSectionsCount = sectionsArray.length;
+        this.lastSyncedActionsCount = actionsArray.length;
+        this.lastSyncedLang = this.language;
+        this.lastSyncedLeadSubmitted = this.leadSubmitted;
+        return true;
+      } catch (error) {
+        console.warn('Analytics session init skipped:', error);
+        return false;
+      } finally {
+        this.createPromise = null;
+      }
+    })();
+
+    return this.createPromise;
   }
 
   private scheduleSync(): void {

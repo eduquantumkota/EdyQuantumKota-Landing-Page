@@ -243,6 +243,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [admins, setAdmins] = useState<AdminRecord[]>([]);
   const [loadingData, setLoadingData] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | LeadStatus>('all');
@@ -296,6 +297,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const fetchDashboardData = useCallback(async () => {
     if (!authReady || !user || !isAdminVerified) return;
     setLoadingData(true);
+    setLoadError(null);
+    const errors: string[] = [];
     try {
       const leadsQuery = query(
         collection(db, 'leads'),
@@ -309,25 +312,37 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       );
 
       const [leadsSnap, sessionsSnap, adminsSnap] = await Promise.all([
-        getDocs(leadsQuery).catch((err) => handleFirestoreError(err, OperationType.LIST, 'leads')),
-        getDocs(sessionsQuery).catch((err) =>
-          handleFirestoreError(err, OperationType.LIST, 'visitor_sessions')
-        ),
+        getDocs(leadsQuery).catch((err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error('Failed to load leads:', msg);
+          errors.push(`Leads: ${msg}`);
+          return null;
+        }),
+        getDocs(sessionsQuery).catch((err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error('Failed to load visitor_sessions:', msg);
+          errors.push(`Sessions: ${msg}`);
+          return null;
+        }),
         getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
       ]);
 
-      setLeads(
-        leadsSnap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<LeadRecord, 'id'>),
-        }))
-      );
-      setSessions(
-        sessionsSnap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<SessionRecord, 'id'>),
-        }))
-      );
+      if (leadsSnap) {
+        setLeads(
+          leadsSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<LeadRecord, 'id'>),
+          }))
+        );
+      }
+      if (sessionsSnap) {
+        setSessions(
+          sessionsSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<SessionRecord, 'id'>),
+          }))
+        );
+      }
       if (adminsSnap) {
         setAdmins(
           adminsSnap.docs.map((d) => ({
@@ -335,6 +350,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
           }))
         );
       }
+      if (errors.length > 0) {
+        setLoadError(errors.join(' | '));
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('Dashboard fetch error:', msg);
+      setLoadError(msg);
     } finally {
       setLoadingData(false);
     }
@@ -703,6 +725,26 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
         <AdminErrorBoundary onReset={() => void fetchDashboardData()}>
           <main className="container mx-auto max-w-7xl px-4 py-6 sm:py-8 space-y-6">
+            {loadError && (
+              <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-xs">
+                  <AlertTriangle size={18} className="text-red-600 shrink-0 mt-0.5" />
+                  <div className="break-words">
+                    <div className="font-black">Could not load live Firestore data</div>
+                    <div className="text-red-700 mt-0.5">{loadError}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void fetchDashboardData()}
+                  disabled={loadingData}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black shrink-0 disabled:opacity-60"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
             {/* TAB 1: OVERVIEW */}
             {activeTab === 'overview' && (
               <>
