@@ -37,7 +37,10 @@ import {
   FOUNDER_IMAGE,
   PROPOSAL_PDF_URL,
   WHATSAPP_NUMBER,
-  CALL_NUMBER
+  WHATSAPP_DEFAULT_MESSAGE,
+  CALL_NUMBER,
+  SHOW_OFFICIAL_WEBSITE_LINK,
+  OFFICIAL_WEBSITE_URL
 } from './src/constants/faculties';
 import {
   LEGACY_STATS,
@@ -49,6 +52,7 @@ import { LeadGateModal } from './src/components/LeadGateModal';
 import {
   RecurringEnquiryPopup,
   RecurringEnquiryDraft,
+  POPUP_DISMISSED_SESSION_KEY,
 } from './src/components/RecurringEnquiryPopup';
 import { FranchisePage } from './src/components/FranchisePage';
 import { PrivacyPolicyPage } from './src/components/PrivacyPolicyPage';
@@ -402,6 +406,29 @@ const App: React.FC = () => {
   const hasSubmittedLeadRef = useRef(false);
   const reminderTriggeredRef = useRef(false);
   const isAnyInputFocusedRef = useRef(false);
+  const popupDismissedRef = useRef(false);
+
+  const isPopupDismissedInSession = useCallback(() => {
+    if (popupDismissedRef.current) return true;
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(POPUP_DISMISSED_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const dismissPopupForSession = useCallback(() => {
+    popupDismissedRef.current = true;
+    setShowRecurringPopup(false);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(POPUP_DISMISSED_SESSION_KEY, 'true');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
 
   const openLeadGate = useCallback(
     (context: LeadGateContext, extraMeta?: LeadGateExtraMeta) => {
@@ -525,7 +552,8 @@ const App: React.FC = () => {
     void markReminderShown;
   }, [timeOnPageReached, scrollReached]);
 
-  // Recurring Enquiry Popup: opens after 8s, then repeats 25s after each close until ANY lead is submitted
+  // Automatic compact enquiry popup: opens once ~10s after page load (mobile + desktop).
+  // Never re-opens if visitor already submitted a lead or closed it in this session.
   useEffect(() => {
     if (
       activeRoute === 'privacy' ||
@@ -534,27 +562,40 @@ const App: React.FC = () => {
       showAssistant ||
       showAdminModal ||
       hasSubmittedLeadRef.current ||
-      hasSubmittedLead()
+      hasSubmittedLead() ||
+      isPopupDismissedInSession()
     ) {
       return;
     }
 
-    const delayMs = recurringCycle === 0 ? 8000 : 25000;
     const timer = window.setTimeout(() => {
-      if (hasSubmittedLeadRef.current || hasSubmittedLead()) return;
+      if (
+        hasSubmittedLeadRef.current ||
+        hasSubmittedLead() ||
+        isPopupDismissedInSession()
+      ) {
+        return;
+      }
       if (isAnyInputFocusedRef.current) {
-        // Retry shortly once user finishes typing in any field
         setRecurringCycle((c) => c + 1);
         return;
       }
       setShowMobileReminder(false);
       setShowRecurringPopup(true);
-    }, delayMs);
+    }, 10000);
 
     return () => window.clearTimeout(timer);
-  }, [activeRoute, showRecurringPopup, recurringCycle, gateState, showAssistant, showAdminModal]);
+  }, [
+    activeRoute,
+    showRecurringPopup,
+    recurringCycle,
+    gateState,
+    showAssistant,
+    showAdminModal,
+    isPopupDismissedInSession,
+  ]);
 
-  // Desktop exit-intent re-opens the recurring enquiry popup immediately if no lead submitted yet
+  // Desktop exit-intent opens compact popup if not yet submitted or closed in this session
   useEffect(() => {
     const handleMouseLeave = (e: MouseEvent) => {
       if (
@@ -567,7 +608,8 @@ const App: React.FC = () => {
         !showAdminModal &&
         !isAnyInputFocusedRef.current &&
         !hasSubmittedLeadRef.current &&
-        !hasSubmittedLead()
+        !hasSubmittedLead() &&
+        !isPopupDismissedInSession()
       ) {
         setShowMobileReminder(false);
         setShowRecurringPopup(true);
@@ -575,7 +617,7 @@ const App: React.FC = () => {
     };
     document.addEventListener('mouseleave', handleMouseLeave);
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
-  }, [activeRoute, showRecurringPopup, gateState, showAssistant, showAdminModal]);
+  }, [activeRoute, showRecurringPopup, gateState, showAssistant, showAdminModal, isPopupDismissedInSession]);
 
   useEffect(() => {
     document.documentElement.lang = currentLang;
@@ -758,10 +800,11 @@ const App: React.FC = () => {
     markLeadSubmitted();
     setGateState(null);
     setShowMobileReminder(false);
-    trackFranchiseLeadConversion('hero');
     setSavedWaUrl(waUrl);
     setSubmitState('success');
-    openWhatsAppDirect(waUrl);
+    trackFranchiseLeadConversion('hero', () => {
+      openWhatsAppDirect(waUrl);
+    });
   };
 
   const fallbackHeroWaUrl = buildHeroWaUrl(
@@ -830,12 +873,7 @@ const App: React.FC = () => {
               subtitle={t.form_subtitle}
               draft={recurringDraft}
               onDraftChange={setRecurringDraft}
-              onClose={() => {
-                setShowRecurringPopup(false);
-                if (!hasSubmittedLeadRef.current && !hasSubmittedLead()) {
-                  setRecurringCycle((c) => c + 1);
-                }
-              }}
+              onClose={dismissPopupForSession}
               onOpenPrivacy={() => {
                 setShowRecurringPopup(false);
                 navigateTo('privacy');
@@ -944,12 +982,20 @@ const App: React.FC = () => {
                 {s.hero_headline_after}
               </h1>
 
-              <p className="lg:hidden text-sm text-slate-200 max-w-xl mx-auto font-normal leading-relaxed mb-1">
+              <p className="lg:hidden text-sm text-slate-200 max-w-xl mx-auto font-normal leading-relaxed mb-2.5">
                 {s.hero_short}
               </p>
-              <p className="hidden lg:block text-lg text-slate-200 max-w-2xl font-normal leading-relaxed mb-6">
+              <p className="hidden lg:block text-lg text-slate-200 max-w-2xl font-normal leading-relaxed mb-3.5">
                 {s.hero_sub}
               </p>
+              <div className="mb-3 lg:mb-5">
+                <p className="text-sm sm:text-base font-bold text-[#D4AF37]">
+                  {s.hero_investment_line}
+                </p>
+                <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+                  {s.hero_investment_note}
+                </p>
+              </div>
             </div>
 
             <div className="order-3 text-center lg:text-left pt-1 lg:pt-0">
@@ -1729,16 +1775,18 @@ const App: React.FC = () => {
                 {t.footer_connect}
               </h4>
               <ul className="space-y-4 text-sm font-semibold">
-                <li>
-                  <a
-                    href="https://eduquantumkota.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors"
-                  >
-                    <Globe size={16} className="text-[#D4AF37]" /> Official Website
-                  </a>
-                </li>
+                {SHOW_OFFICIAL_WEBSITE_LINK && (
+                  <li>
+                    <a
+                      href={OFFICIAL_WEBSITE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 hover:text-[#D4AF37] transition-colors"
+                    >
+                      <Globe size={16} className="text-[#D4AF37]" /> Official Website
+                    </a>
+                  </li>
+                )}
                 <li>
                   <a
                     href="https://share.google/c7M2pm9VhuvBw0t2l"
@@ -1850,11 +1898,7 @@ const App: React.FC = () => {
           </span>
         </a>
         <button
-          onClick={() =>
-            openWhatsApp(
-              `Hi ${FOUNDER_NICKNAME}, I am interested in opening an EduQuantum Kota 2027–28 center in my city. Please share details.`
-            )
-          }
+          onClick={() => openWhatsApp(WHATSAPP_DEFAULT_MESSAGE)}
           aria-label="Chat on WhatsApp"
           className="relative bg-emerald-600 text-white p-4 rounded-full shadow-2xl hover:scale-105 transition-transform group flex items-center justify-center"
         >
@@ -1865,9 +1909,9 @@ const App: React.FC = () => {
         </button>
       </div>
 
-      {/* Compact Sticky Mobile CTA Bar (hidden while gate, reminder, recurring popup, or chatbot is open) */}
-      {!gateState && !showMobileReminder && !showRecurringPopup && !showAssistant && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2.5 sm:px-4 py-2.5 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-2">
+      {/* Compact Sticky Mobile CTA Bar (stays visible below compact bottom-sheet popup; hidden during full modals/typing) */}
+      {!gateState && !showMobileReminder && !showAssistant && !isAnyInputFocused && (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-[95] px-2 py-2 bg-white/95 backdrop-blur-md border-t border-slate-200 flex gap-1.5">
           <a
             href={`tel:${CALL_NUMBER}`}
             onClick={() => {
@@ -1875,14 +1919,22 @@ const App: React.FC = () => {
               trackSimpleEvent('call_click');
             }}
             aria-label={t.cta_call}
-            className="bg-emerald-600 text-white px-3 sm:px-4 py-3 rounded-xl font-black text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
+            className="bg-[#002D62] text-white px-2.5 py-2.5 rounded-xl font-black text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
           >
-            <Phone size={15} /> {t.cta_call}
+            <Phone size={14} /> <span className="hidden min-[380px]:inline">Call</span>
           </a>
           <button
             type="button"
+            onClick={() => openWhatsApp(WHATSAPP_DEFAULT_MESSAGE)}
+            aria-label="WhatsApp"
+            className="bg-emerald-600 text-white px-2.5 py-2.5 rounded-xl font-black text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <MessageCircle size={14} /> <span className="hidden min-[380px]:inline">WhatsApp</span>
+          </button>
+          <button
+            type="button"
             onClick={() => openLeadGate('fee_structure')}
-            className="flex-1 min-w-0 bg-[#002D62] text-white px-2.5 py-3 rounded-xl font-black text-[11px] sm:text-xs shadow-sm truncate cursor-pointer"
+            className="flex-1 min-w-0 bg-[#002D62]/90 text-white px-2 py-2.5 rounded-xl font-black text-[11px] truncate cursor-pointer"
           >
             {copy.mobile_fee_btn}
           </button>
@@ -1890,9 +1942,9 @@ const App: React.FC = () => {
             type="button"
             onClick={() => openLeadGate('proposal_pdf')}
             aria-label={copy.mobile_pdf_btn}
-            className="bg-[#D4AF37] text-[#002D62] px-3 sm:px-4 py-3 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            className="bg-[#D4AF37] text-[#002D62] px-2.5 py-2.5 rounded-xl font-black text-[11px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Download size={15} /> {copy.mobile_pdf_btn}
+            <Download size={14} /> {copy.mobile_pdf_btn}
           </button>
         </div>
       )}
@@ -1965,12 +2017,7 @@ const App: React.FC = () => {
             subtitle={t.form_subtitle}
             draft={recurringDraft}
             onDraftChange={setRecurringDraft}
-            onClose={() => {
-              setShowRecurringPopup(false);
-              if (!hasSubmittedLeadRef.current && !hasSubmittedLead()) {
-                setRecurringCycle((c) => c + 1);
-              }
-            }}
+            onClose={dismissPopupForSession}
             onOpenPrivacy={() => {
               setShowRecurringPopup(false);
               navigateTo('privacy');

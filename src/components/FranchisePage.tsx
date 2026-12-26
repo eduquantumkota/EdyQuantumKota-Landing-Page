@@ -113,10 +113,11 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({
     }
 
     onLeadSubmitted?.();
-    trackFranchiseLeadConversion('franchise_page');
     setSavedWaUrl(waUrl);
     setSubmitState('success');
-    openWhatsAppDirect(waUrl);
+    trackFranchiseLeadConversion('franchise_page', () => {
+      openWhatsAppDirect(waUrl);
+    });
   };
 
   const fallbackWaUrl = buildWaUrl(
@@ -182,13 +183,19 @@ export const FranchisePage: React.FC<FranchisePageProps> = ({
             <h1 className="text-3xl sm:text-5xl font-brand font-black leading-tight mb-5 [text-wrap:balance]">
               {s.franchise_hero_title}
             </h1>
-            <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mx-auto lg:mx-0 leading-relaxed mb-6">
+            <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mx-auto lg:mx-0 leading-relaxed mb-4">
               {s.franchise_hero_sub}
             </p>
-            <div className="flex flex-wrap justify-center lg:justify-start gap-x-3 gap-y-1 text-xs font-semibold text-[#D4AF37]">
+            <div className="mb-5">
+              <p className="text-sm sm:text-base font-bold text-[#D4AF37]">
+                {s.hero_investment_line}
+              </p>
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-1">
+                {s.hero_investment_note}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center lg:justify-start gap-x-3 gap-y-1 text-xs font-semibold text-slate-200">
               <span>Advance & Premium Formats</span>
-              <span className="text-white/30" aria-hidden="true">·</span>
-              <span>15% Annual Royalty</span>
               <span className="text-white/30" aria-hidden="true">·</span>
               <span>{s.hero_trust_note}</span>
             </div>

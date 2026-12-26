@@ -404,13 +404,16 @@ export const FranchiseAssistantPopup: React.FC<FranchiseAssistantPopupProps> = (
 
     if (onLeadSubmitted) onLeadSubmitted();
 
+    setSavedWaUrl(waUrl);
+
     // Only franchise leads trigger Google Ads conversion + GA4 generate_lead
     if (isFranchise) {
-      trackFranchiseLeadConversion('chatbot');
+      trackFranchiseLeadConversion('chatbot', () => {
+        openWhatsAppDirect(waUrl);
+      });
+    } else {
+      openWhatsAppDirect(waUrl);
     }
-
-    setSavedWaUrl(waUrl);
-    openWhatsAppDirect(waUrl);
 
     const userSummary = isFranchise
       ? `${cleanName} · ${cleanInstitute || (lang === 'en' ? 'New Center' : 'Naya Center')} · ${cleanCity} · ${cleanPhone}`

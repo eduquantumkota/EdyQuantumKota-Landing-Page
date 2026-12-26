@@ -8,11 +8,34 @@ const GA4_MEASUREMENT_ID = 'G-ELNDDGV1CC';
 /**
  * Fires Google Ads conversion + GA4 generate_lead exactly once per call.
  * Must be invoked ONLY after Firestore save succeeds AND only for franchise leads.
+ * If onComplete is supplied, waits for gtag's event_callback with a 2-second
+ * timeout fallback so the conversion hit dispatches before WhatsApp opens.
  * Never pass names, phone numbers, or cities.
  */
-export const trackFranchiseLeadConversion = (formName: LeadFormName): void => {
+export const trackFranchiseLeadConversion = (
+  formName: LeadFormName,
+  onComplete?: () => void
+): void => {
+  let completed = false;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+
+  const finish = () => {
+    if (completed) return;
+    completed = true;
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+    onComplete?.();
+  };
+
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+    finish();
     return;
+  }
+
+  if (onComplete) {
+    timerId = setTimeout(finish, 2000);
   }
 
   try {
@@ -20,6 +43,7 @@ export const trackFranchiseLeadConversion = (formName: LeadFormName): void => {
       send_to: ADS_CONVERSION_SEND_TO,
       value: 1.0,
       currency: 'INR',
+      ...(onComplete ? { event_callback: finish } : {}),
     });
 
     window.gtag('event', 'generate_lead', {
@@ -27,7 +51,7 @@ export const trackFranchiseLeadConversion = (formName: LeadFormName): void => {
       form_name: formName,
     });
   } catch {
-    // Ignore tracking errors if blocked by an ad blocker or browser policy
+    finish();
   }
 };
 

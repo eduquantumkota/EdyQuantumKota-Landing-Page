@@ -12,7 +12,7 @@ import {
   Clock,
   ChevronRight
 } from 'lucide-react';
-import { BRAND_NAME, LEGAL_ENTITY_NAME, LOGO_URL } from '../constants/faculties';
+import { BRAND_NAME, LEGAL_ENTITY_NAME, LOGO_URL, SHOW_OFFICIAL_WEBSITE_LINK } from '../constants/faculties';
 
 interface PrivacyPolicyPageProps {
   onBackHome: () => void;
@@ -509,7 +509,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <strong>Direct Phone Calls (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">tel:</code>):</strong> Clicking a Call Now button opens your device&apos;s native phone dialer to place a standard voice call over your telecom carrier.
                 </li>
                 <li>
-                  <strong>External Links in Our Footer:</strong> Links to our main website (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">eduquantumkota.com</code>), Google Business Profile, Google Play Store E-Learning Mobile App (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">co.april2019.qtm</code>), and Instagram (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">@quantum_kota</code>). We are not responsible for the independent privacy practices of external websites or apps once you leave this page.
+                  <strong>External Links in Our Footer:</strong> Links to {SHOW_OFFICIAL_WEBSITE_LINK ? <>our main website (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">eduquantumkota.com</code>), </> : null}Google Business Profile, Google Play Store E-Learning Mobile App (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">co.april2019.qtm</code>), and Instagram (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">@quantum_kota</code>). We are not responsible for the independent privacy practices of external websites or apps once you leave this page.
                 </li>
                 <li>
                   <strong>Static Assets & CDNs:</strong> Fonts are served via Google Fonts, styling utilities via Tailwind CSS CDN, subtle visual textures, and selected brand/faculty/campus images via Google-hosted media links (<code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">lh3.googleusercontent.com</code>), which may log standard HTTP request metadata (such as IP address and browser user-agent) as part of normal web delivery. The 2027–28 Franchise Proposal PDF is served directly from our site as a client download.

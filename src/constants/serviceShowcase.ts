@@ -1,3 +1,5 @@
+import { INVESTMENT_RANGE, ANNUAL_ROYALTY_RATE } from './faculties';
+
 export type ShowcaseLang = 'en' | 'hi' | 'mr' | 'gu';
 
 export interface AudienceCardCopy {
@@ -50,6 +52,8 @@ export interface ServiceShowcaseCopy {
   hero_sub: string;
   hero_short: string;
   hero_tracks: string;
+  hero_investment_line: string;
+  hero_investment_note: string;
   hero_trust_note: string;
   audience_kicker: string;
   audience_title: string;
@@ -100,6 +104,8 @@ export const SERVICE_SHOWCASE: Record<ShowcaseLang, ServiceShowcaseCopy> = {
     hero_short:
       'Ready-made NEET, JEE & Foundation system with Kota study modules, faculty support, and launch marketing.',
     hero_tracks: 'NEET (UG) · JEE (Main + Advanced) · Foundation 6th–12th',
+    hero_investment_line: `*Total investment ${INVESTMENT_RANGE}* · ${ANNUAL_ROYALTY_RATE} annual royalty`,
+    hero_investment_note: '*Exact fee depends on city tier and model',
     hero_trust_note: 'For Coaching Owners, School Owners, Teachers & Investors',
     audience_kicker: 'Who We Partner With',
     audience_title: 'Built for Owners, Teachers & Investors',
@@ -287,6 +293,8 @@ export const SERVICE_SHOWCASE: Record<ShowcaseLang, ServiceShowcaseCopy> = {
     hero_short:
       'कोटा स्टडी मॉड्यूल, फैकल्टी सपोर्ट और लॉन्च मार्केटिंग के साथ तैयार NEET, JEE और फाउंडेशन सिस्टम।',
     hero_tracks: 'NEET (UG) · JEE (Main + Advanced) · फाउंडेशन कक्षा 6 से 12',
+    hero_investment_line: `*कुल निवेश ${INVESTMENT_RANGE}* · ${ANNUAL_ROYALTY_RATE} वार्षिक रॉयल्टी`,
+    hero_investment_note: '*सटीक शुल्क शहर टियर और मॉडल पर निर्भर करता है',
     hero_trust_note: 'कोचिंग मालिकों, स्कूल मालिकों, शिक्षकों और निवेशकों के लिए',
     audience_kicker: 'हम किसके साथ काम करते हैं',
     audience_title: 'मालिकों, शिक्षकों और निवेशकों के लिए बना सिस्टम',
@@ -474,6 +482,8 @@ export const SERVICE_SHOWCASE: Record<ShowcaseLang, ServiceShowcaseCopy> = {
     hero_short:
       'कोटा अभ्यास साहित्य, प्राध्यापक सहकार्य आणि मार्केटिंग सपोर्टसह तयार NEET, JEE व फाउंडेशन प्रणाली.',
     hero_tracks: 'NEET (UG) · JEE (Main + Advanced) · फाउंडेशन ६वी ते १२वी',
+    hero_investment_line: `*एकूण गुंतवणूक ${INVESTMENT_RANGE}* · ${ANNUAL_ROYALTY_RATE} वार्षिक रॉयल्टी`,
+    hero_investment_note: '*अचूक शुल्क शहराचा प्रकार आणि मॉडेलवर अवलंबून असते',
     hero_trust_note: 'कोचिंग मालक, शाळा मालक, शिक्षक आणि गुंतवणूकदारांसाठी',
     audience_kicker: 'आम्ही कोणासोबत भागीदारी करतो',
     audience_title: 'मालक, शिक्षक आणि गुंतवणूकदारांसाठी तयार प्रणाली',
@@ -661,6 +671,8 @@ export const SERVICE_SHOWCASE: Record<ShowcaseLang, ServiceShowcaseCopy> = {
     hero_short:
       'કોટા સ્ટડી મોડ્યુલ્સ, ફેકલ્ટી સપોર્ટ અને માર્કેટિંગ સાથે તૈયાર NEET, JEE અને ફાઉન્ડેશન સિસ્ટમ.',
     hero_tracks: 'NEET (UG) · JEE (Main + Advanced) · ફાઉન્ડેશન ધો. 6 થી 12',
+    hero_investment_line: `*કુલ રોકાણ ${INVESTMENT_RANGE}* · ${ANNUAL_ROYALTY_RATE} વાર્ષિક રોયલ્ટી`,
+    hero_investment_note: '*ચોક્કસ ફી શહેરના ટિયર અને મોડેલ પર આધારિત છે',
     hero_trust_note: 'કોચિંગ માલિકો, શાળા માલિકો, શિક્ષકો અને રોકાણકારો માટે',
     audience_kicker: 'અમે કોની સાથે ભાગીદારી કરીએ છીએ',
     audience_title: 'માલિકો, શિક્ષકો અને રોકાણકારો માટે બનાવેલ સિસ્ટમ',
